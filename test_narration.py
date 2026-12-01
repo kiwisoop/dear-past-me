@@ -220,13 +220,13 @@ class SpokenLineTests(unittest.TestCase):
 
     def test_demo_story_reads_its_captions_and_old_demo_story_is_upgraded(self):
         self.db.load_demo_data()
-        entry = self.db.get_diary('2024-11-17')
+        entry = self.db.get_diary('2024-12-01')
         status, story = self.request('POST', '/api/shorts/story', {'date': entry['date'], 'content_hash': entry['content_hash'], 'consent': True})
         self.assertEqual(status, 200)
         self.assertIsNone(story['narration'], '자막을 그대로 읽음')
         self.assertTrue(all(not line.endswith(('다', '다.', '구나', '구나.')) for line in story['captions']), '~다·~구나로 끝나지 않음')
         self.assertTrue(all(len(line) <= 40 for line in story['captions']))
-        key = 'shorts_story:2024-11-17'
+        key = 'shorts_story:2024-12-01'
         old = {**json.loads(self.db.get_setting(key)), 'version': 1, 'captions': ['박자를 놓쳤다'], 'narration': ['그날 나는, 놓쳤구나.']}
         self.db.set_setting(key, json.dumps(old, ensure_ascii=False))
         self.db.load_demo_data()

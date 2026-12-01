@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import ask_api
 import test_app
 
-DEMO = json.loads((Path(__file__).parent / 'demo_diaries.json').read_text(encoding='utf-8'))
+DEMO = json.loads((Path(__file__).parent / 'demo_diaries_1117.json').read_text(encoding='utf-8'))
 
 
 def model_reply(content, credits=0.4):
@@ -85,7 +85,8 @@ class AskRouteTests(unittest.TestCase):
     request = test_app.DiaryTests.request
 
     def items(self):
-        self.db.load_demo_data()
+        for d in DEMO:
+            self.db.save_diary(d['date'], d['content'])
         return [{'date': d['date'], 'content_hash': self.db.get_diary(d['date'])['content_hash']} for d in DEMO]
 
     def test_answer_is_the_original_sentences_in_year_order_and_cached(self):

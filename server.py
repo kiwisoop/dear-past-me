@@ -736,7 +736,7 @@ class DiaryHandler(BaseHTTPRequestHandler):
             elif path == '/api/demo':
                 db.load_demo_data()
                 db.set_setting('start_year', 2024)
-                result = {'start_year': 2024, 'month': 11, 'day': 17}
+                result = {'start_year': 2024, 'month': 12, 'day': 1}
             elif self.command == 'POST':
                 result = db.save_diary(data.get('date'), data.get('content'))
             else:

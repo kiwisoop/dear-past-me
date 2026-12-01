@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -59,45 +60,31 @@ class DiaryTests(unittest.TestCase):
         self.assertEqual(self.db.get_setting('start_year'), 2024)
 
     def test_demo_never_overwrites_real_record(self):
-        self.db.save_diary('2024-11-17', '실제 기록')
+        self.db.save_diary('2024-12-01', '실제 기록')
         self.db.load_demo_data()
         self.db.load_demo_data()
-        self.assertEqual(self.db.get_diary('2024-11-17')['content'], '실제 기록')
-        self.assertFalse(self.db.get_diary('2024-11-17')['is_demo'])
-        self.assertTrue(self.db.get_diary('2025-11-17')['is_demo'])
-        self.assertTrue(self.db.get_diary('2026-11-17')['is_demo'])
+        self.assertEqual(self.db.get_diary('2024-12-01')['content'], '실제 기록')
+        self.assertFalse(self.db.get_diary('2024-12-01')['is_demo'])
+        self.assertTrue(self.db.get_diary('2025-12-01')['is_demo'])
+        self.assertTrue(self.db.get_diary('2026-12-01')['is_demo'])
 
-    def test_long_demo_upgrades_only_untouched_legacy_sample(self):
-        old = '오랜만에 친구를 만나 한참을 웃었다.\n함께 걷던 길의 은행잎이 유난히 노랬다.'
-        entry = self.db.save_diary('2024-11-17', old)
-        self.db.attach_image(entry['date'], entry['content_hash'], '/assets/demo-walk.png')
+    def test_old_dates_are_untouched_and_typed_demo_text_counts_as_demo(self):
+        old = self.db.save_diary('2024-11-17', '예전 시연 날짜의 기록')
+        demo = json.loads((Path(__file__).parent / 'demo_diaries.json').read_text(encoding='utf-8'))[0]
+        self.db.save_diary(demo['date'], demo['content'])          # typed in by hand, e.g. for a recording
         self.db.load_demo_data()
-        upgraded = self.db.get_diary(entry['date'])
-        self.assertGreater(len(upgraded['content']), 300)
-        self.assertTrue(upgraded['is_demo'])
-        self.assertTrue(upgraded['image_stale'], '이전 시연 그림을 새 일기의 생성 결과로 표시하지 않음')
-        self.assertEqual(upgraded['image_path'], '/assets/demo-walk.png')
-        self.db.attach_image(upgraded['date'], upgraded['content_hash'], '/media/' + 'a'*32 + '.png')
-        before = self.db.get_diary(entry['date'])
-        self.db.load_demo_data()
-        self.assertEqual(self.db.get_diary(entry['date']), before)
-
-    def test_edited_legacy_sample_is_preserved(self):
-        content = '오랜만에 친구를 만나 한참을 웃었다.\n내가 추가한 개인 기록.'
-        entry = self.db.save_diary('2024-11-17', content)
-        self.db.attach_image(entry['date'], entry['content_hash'], '/assets/demo-walk.png')
-        self.db.load_demo_data()
-        self.assertEqual(self.db.get_diary(entry['date'])['content'], content)
+        self.assertEqual(self.db.get_diary('2024-11-17'), {**self.db.get_diary('2024-11-17'), 'content': old['content'], 'is_demo': False})
+        self.assertTrue(self.db.get_diary(demo['date'])['is_demo'])
 
     def test_image_is_preserved_and_marked_stale_after_edit(self):
         self.db.load_demo_data()
-        seed = self.db.get_diary('2025-11-17')
+        seed = self.db.get_diary('2025-12-01')
         self.assertTrue(seed['image_stale'])
         self.db.attach_image(seed['date'], seed['content_hash'], seed['image_path'])
-        before = self.db.get_diary('2025-11-17')
+        before = self.db.get_diary('2025-12-01')
         self.assertFalse(before['image_stale'])
-        self.db.save_diary('2025-11-17', '수정한 이야기')
-        after = self.db.get_diary('2025-11-17')
+        self.db.save_diary('2025-12-01', '수정한 이야기')
+        after = self.db.get_diary('2025-12-01')
         self.assertNotEqual(before['content_hash'], after['content_hash'])
         self.assertEqual(before['image_path'], after['image_path'])
         self.assertEqual(before['image_content_hash'], after['image_content_hash'])
@@ -124,7 +111,7 @@ class DiaryTests(unittest.TestCase):
         self.assertIn('content_hash', entry)
         self.assertEqual(self.request('DELETE', '/api/diary?date=2024-11-16'), (200, {'deleted': True}))
         self.assertEqual(self.request('GET', '/api/diary?date=2024-11-16')[1]['content'], '')
-        self.assertEqual(self.request('POST', '/api/demo', {})[1], {'start_year': 2024, 'month': 11, 'day': 17})
+        self.assertEqual(self.request('POST', '/api/demo', {})[1], {'start_year': 2024, 'month': 12, 'day': 1})
 
     def test_private_files_and_paths_are_not_exposed(self):
         for path in ('/server.py', '/storage.py', '/.env', '/data/diary.sqlite3', '/collaboration/007-response.json', '/design/ASSET_PROMPTS.md', '/../storage.py', '/%2e%2e/storage.py'):

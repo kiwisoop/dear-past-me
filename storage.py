@@ -206,18 +206,8 @@ class Database:
         conn.close()
     
     def load_demo_data(self):
-        legacy_entries = [
-            ('2024-11-17', '오랜만에 친구를 만나 한참을 웃었다.\n함께 걷던 길의 은행잎이 유난히 노랬다.', '/assets/demo-walk.png'),
-            ('2025-11-17', '바쁜 하루 끝에 따뜻한 차를 마셨다.\n창밖의 낙엽을 보며 잠시 쉬어갔다.', '/assets/demo-tea.png'),
-            ('2026-11-17', '조금씩 만들던 다이어리가 모습을 갖췄다.\n지난 기록을 보니 나도 많이 달라져 있었다.', '/assets/demo-diary.png'),
-        ]
+        """Virtual demo diaries (demo_diaries.json). Never overwrites a real record."""
         demo_entries = json.loads((Path(__file__).resolve().parent / 'demo_diaries.json').read_text(encoding='utf-8'))
-        legacy = {item[0]: item for item in legacy_entries}
-        previous = {}
-        previous_path = Path(__file__).resolve().parent / 'demo_diaries_previous.json'
-        if previous_path.is_file():
-            for item in json.loads(previous_path.read_text(encoding='utf-8')):
-                previous.setdefault(item['date'], []).append(item['content'])
         now = datetime.now(KST).isoformat()
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
@@ -226,14 +216,8 @@ class Database:
             content_hash = hashlib.sha256(content.encode()).hexdigest()
             cursor.execute('INSERT OR IGNORE INTO diary (date, content, content_hash, image_path, image_content_hash, is_demo, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
                           (date_str, content, content_hash, image_path, None, now))
-            _, old_content, old_image = legacy[date_str]
-            old_hash = hashlib.sha256(old_content.encode()).hexdigest()
-            cursor.execute('UPDATE diary SET content = ?, content_hash = ?, is_demo = 1, updated_at = ? WHERE date = ? AND content = ? AND content_hash = ? AND image_path = ? AND image_content_hash = ?',
-                           (content, content_hash, now, date_str, old_content, old_hash, old_image, old_hash))
-            # Replace the previous long demo text only while it is still an untouched demo record.
-            for previous_content in previous.get(date_str, []):
-                cursor.execute('UPDATE diary SET content = ?, content_hash = ?, updated_at = ? WHERE date = ? AND is_demo = 1 AND content_hash = ?',
-                               (content, content_hash, now, date_str, hashlib.sha256(previous_content.encode()).hexdigest()))
+            # A record whose text is exactly the demo text is the demo itself (e.g. typed in for a recording).
+            cursor.execute('UPDATE diary SET is_demo = 1 WHERE date = ? AND content_hash = ?', (date_str, content_hash))
             self._seed_demo_story(cursor, date_str, content_hash, entry.get('captions'), entry.get('narration'),
                                   entry.get('narrator'), entry.get('others'), entry.get('mood'))
         conn.commit()

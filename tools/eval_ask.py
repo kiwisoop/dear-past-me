@@ -4,7 +4,7 @@ python3 tools/eval_ask.py --dry-run     # 호출 없이 질문 수와 호출 횟
 python3 tools/eval_ask.py --runs 3      # 질문 10개 × 3번 실제로 묻고 결과를 표로 출력
 python3 tools/eval_ask.py --rescore eval_results/ask-....json   # 저장된 결과를 호출 없이 다시 판정
 
-질문과 기대 문장 번호는 ask_eval.json에 있다.
+질문과 기대 문장 번호는 ask_eval.json에 있다(11월 17일 시연 일기 demo_diaries_1117.json 기준).
 - answer: 질문에 직접 답하는 핵심 문장. 비어 있으면 '답 없음'이 정답이다.
 - allowed: 골라도 틀리지 않은 문장(관련은 있지만 핵심은 아닌 문장).
 판정
@@ -73,7 +73,7 @@ def main():
         print(f'다시 판정: {args.rescore} (프롬프트 버전 {saved["prompt_version"]}, {saved["model"]})')
         report(cases, saved['runs'], max(r['run'] for r in saved['runs']), saved['credits'])
         return
-    diaries = [(d['date'], d['content']) for d in json.loads((ROOT / 'demo_diaries.json').read_text(encoding='utf-8'))]
+    diaries = [(d['date'], d['content']) for d in json.loads((ROOT / 'demo_diaries_1117.json').read_text(encoding='utf-8'))]
     numbered = ask_api.number_sentences(diaries)
     print(f'질문 {len(cases)}개 × {args.runs}번 = 모델 호출 {len(cases) * args.runs}번 (프롬프트 버전 {server.ASK_VERSION})')
     if args.dry_run:

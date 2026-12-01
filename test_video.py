@@ -31,7 +31,7 @@ class VideoTests(unittest.TestCase):
             status, result = self.request('POST', '/api/video', {'items': selection})
         self.assertEqual((status, result['seconds']), (200, 12))
         self.assertRegex(result['url'], r'^/videos/[0-9a-f]{32}\.mp4$')
-        self.assertEqual(render.call_args.args[0][0]['image_path'], server.ROOT / 'assets/demo-walk.png')
+        self.assertEqual(render.call_args.args[0][0]['image_path'], server.ROOT / 'assets/demo-snow.png')
 
     def test_changed_missing_duplicate_and_long_selections_never_render(self):
         selected = self.select()[0]
