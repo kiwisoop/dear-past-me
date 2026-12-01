@@ -11,9 +11,9 @@ from urllib.request import Request, build_opener
 
 from image_api import get_api_key, NoRedirects, ImageRedirects, _public_url
 
-MODEL = 'bytedance/seedance-1-pro'
-DEFAULT_CREDITS = 60  # 5초·720p 기준 안내값. 실제 차감량은 응답의 credits_charged
-CLIP_SECONDS = 5
+MODEL = 'bytedance/seedance-2.0/fast'
+DEFAULT_CREDITS = 1215  # 10초·720p 실제 차감량(2026-12-01 시험 생성 1,214.64). 실제 차감량은 응답의 credits_charged
+CLIP_SECONDS = 10  # 장면보다 길게 만들어 마지막 화면이 멈추지 않게 하고, 합성할 때 장면 길이만큼 자른다
 # Another school's gateway can be used by setting FACTCHAT_API_ROOT (https only); the key goes only there.
 API_ROOT = os.environ.get('FACTCHAT_API_ROOT', 'https://api.baze.co').rstrip('/')
 if not API_ROOT.startswith('https://'):
@@ -32,7 +32,8 @@ def clip_prompt(caption, narrator=None, others=None):
     cast = ('Main character, exactly the same person in every shot of this story (keep gender, face, hair and clothes): '
             + json.dumps(narrator or DEFAULT_NARRATOR) + '. ')
     if others:
-        cast += 'Other people, also unchanged across shots: ' + json.dumps(others) + '. '
+        cast += ('Other people, also unchanged across shots: ' + json.dumps(others) + '. '
+                 'If the moment involves them, show them in frame together with the main character from the first second. ')
     return ('A gentle hand-painted watercolor animation of one quiet everyday moment from a personal diary. '
             'Soft muted colors, visible paper texture and brush strokes, warm natural light. '
             'Small, natural motion only (people moving slightly, steam, leaves, light, wind). '

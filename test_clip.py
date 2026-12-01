@@ -124,8 +124,8 @@ class VideoApiTests(unittest.TestCase):
         body = json.loads(request.data)
         self.assertEqual((operation, credits), ('op/9', 60))
         self.assertEqual(request.full_url, 'https://api.baze.co/v1/gateway/video/generation/')
-        self.assertEqual(body['model'], 'bytedance/seedance-1-pro')
-        self.assertEqual(body['parameters'], {'duration': 5, 'resolution': '720p', 'aspect_ratio': '9:16'})
+        self.assertEqual(body['model'], video_api.MODEL)
+        self.assertEqual(body['parameters'], {'duration': 10, 'resolution': '720p', 'aspect_ratio': '9:16'})
         self.assertNotIn('input_urls', body, '그림 없이 문장만 보냄')
         self.assertIn('watercolor', body['prompt'])
         self.assertIn('유자차를 마셨어', body['prompt'])
@@ -135,7 +135,7 @@ class VideoApiTests(unittest.TestCase):
         with patch.object(video_api, 'get_api_key', return_value='fake-key'), patch.object(video_api, 'build_opener', return_value=opener):
             self.assertEqual(video_api.poll_clip('a/b'), ('completed', 'https://cdn.example/a.mp4'))
         self.assertEqual(opener.open.call_args.args[0].full_url,
-                         'https://api.baze.co/v1/gateway/video/generation/a/b/?model=bytedance%2Fseedance-1-pro')
+                         'https://api.baze.co/v1/gateway/video/generation/a/b/?model=bytedance%2Fseedance-2.0%2Ffast')
         bad = self.opener(json.dumps({'status': 'weird'}).encode())
         with patch.object(video_api, 'get_api_key', return_value='fake-key'), patch.object(video_api, 'build_opener', return_value=bad):
             with self.assertRaises(ValueError):

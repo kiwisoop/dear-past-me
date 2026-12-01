@@ -250,8 +250,9 @@ def clip_cast(db, entry):
 
 
 def clip_key(entry, caption, cast=(None, None)):
-    # The people's look is part of the key: clips made with another look are never mixed in.
-    digest = hashlib.sha256((entry['content_hash'] + '\n' + caption + '\n' + json.dumps(list(cast))).encode()).hexdigest()
+    # The people's look and the video model/length are part of the key: clips made otherwise are never mixed in.
+    digest = hashlib.sha256((entry['content_hash'] + '\n' + caption + '\n' + json.dumps(list(cast)) + '\n'
+                             + video_api.MODEL + ':' + str(video_api.CLIP_SECONDS)).encode()).hexdigest()
     return 'shorts_clip:' + entry['date'] + ':' + digest
 
 

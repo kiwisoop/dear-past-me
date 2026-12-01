@@ -972,7 +972,7 @@ class DiaryApp {
     const label = document.getElementById('shorts-video-cost');
     if (!label) return;
     const count = this.shortsCaptions().length;
-    const each = this.videoInfo && Number.isFinite(this.videoInfo.estimated_credits) ? this.videoInfo.estimated_credits : 60;
+    const each = this.videoInfo && Number.isFinite(this.videoInfo.estimated_credits) ? this.videoInfo.estimated_credits : 1215;
     label.textContent = count ? `(영상 ${this.clipAnchors(count).length}개 · 최대 약 ${this.clipAnchors(count).length * each}크레딧, 1~2분씩)` : '';
   }
 
@@ -1022,7 +1022,7 @@ class DiaryApp {
     const status = document.getElementById('shorts-status');
     const anchors = this.clipAnchors(captions.length);
     const post = (path, body) => fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const each = this.videoInfo && Number.isFinite(this.videoInfo.estimated_credits) ? this.videoInfo.estimated_credits : 60;
+    const each = this.videoInfo && Number.isFinite(this.videoInfo.estimated_credits) ? this.videoInfo.estimated_credits : 1215;
     let credits = 0, unknownCredits = false;
     status.textContent = '이미 만든 장면 영상을 확인하고 있어요…';
     let missing = 0;
@@ -1033,7 +1033,7 @@ class DiaryApp {
       if (!data.cached && !data.processing) missing++;
     }
     if (missing && !this.imageConfigured) throw Object.assign(new Error('학교 API 키를 설정한 뒤 AI 영상을 만들 수 있어요.'), {free:true});
-    if (missing && !confirm(`장면 영상 ${missing}개(각 5초, Seedance)를 새로 만들어요. 약 ${missing * each}크레딧이 사용되고 장면 문장이 학교 API로 전송돼요. 계속할까요?`)) {
+    if (missing && !confirm(`장면 영상 ${missing}개(각 ${this.videoInfo && this.videoInfo.seconds || 10}초, Seedance)를 새로 만들어요. 약 ${missing * each}크레딧이 사용되고 장면 문장이 학교 API로 전송돼요. 계속할까요?`)) {
       status.textContent = 'AI 영상 만들기를 취소했어요. 체크를 끄면 일기 그림으로 바로 만들 수 있어요.';
       return false;
     }
