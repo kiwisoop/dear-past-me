@@ -23,6 +23,11 @@ def validate_captions(captions):
 
 NARRATION_MAX = 100
 CAST_MAX = 300
+MOODS = ('calm', 'warm', 'hopeful', 'bright')  # one background track each (video_export.MUSIC)
+
+
+def validate_mood(mood):
+    return mood if isinstance(mood, str) and mood in MOODS else None
 
 
 def validate_cast(text):
@@ -71,7 +76,9 @@ def generate_story(date_str, diary_text):
         '"narrator"는 일기를 쓴 사람입니다. 일기에 성별·나이 단서가 있으면 따르고, 없으면 20대 초반 한국인 한 명으로 정하세요. '
         '성별, 나이대, 머리 모양과 색, 옷차림을 구체적으로 정해 쓰세요. '
         '"others"는 일기에 등장하는 다른 사람들의 같은 방식의 설명입니다(관계와 함께, 없으면 빈 문자열). '
-        '반드시 다음 JSON만 반환하세요: {"lines":["첫 장면 문장","다음 장면 문장"],"narrator":"...","others":"..."}'
+        '"mood"는 일기 전체 분위기에 맞는 배경음악 종류 하나입니다: "calm"(차분하고 조용하거나 생각에 잠긴 날, 힘들거나 슬픈 날), '
+        '"warm"(가족·친구와 정을 나눈 따뜻한 날), "hopeful"(새로 시작하거나 설레고 기대되는 날), "bright"(신나고 활기찬 날). '
+        '반드시 다음 JSON만 반환하세요: {"lines":["첫 장면 문장","다음 장면 문장"],"narrator":"...","others":"...","mood":"calm"}'
     )
     payload = {'model': MODEL, 'max_tokens': 1400, 'messages': [
         {'role': 'system', 'content': system},
@@ -115,7 +122,8 @@ def generate_story(date_str, diary_text):
             credits = None
         # No separate spoken lines: the voice reads the captions themselves.
         return {'captions': captions, 'narration': None, 'credits_charged': credits, 'model': MODEL, 'shortened': shortened,
-                'narrator': validate_cast(result.get('narrator')), 'others': validate_cast(result.get('others'))}
+                'narrator': validate_cast(result.get('narrator')), 'others': validate_cast(result.get('others')),
+                'mood': validate_mood(result.get('mood'))}
     except HTTPError as error:
         messages = {401: '학교 API 키를 확인해 주세요.', 402: '학교 크레딧이 부족해요.',
                     403: '이야기 모델 사용 권한을 확인해 주세요.', 404: '이야기 모델을 사용할 수 없어요.',

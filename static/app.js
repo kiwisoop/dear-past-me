@@ -129,12 +129,11 @@ class DiaryApp {
     }
   }
 
-  // No music picker: shorts use the server's default track, whose required credit (CC BY) is still shown.
+  // No music picker: the server picks a track from the diary's mood; its required credit (CC BY) is shown with the result.
   setupMusic(music) {
     if (!music || !Array.isArray(music.tracks)) return;
-    this.musicTracks = Object.fromEntries(music.tracks.map(track => [track.id, track]));
     const credit = document.getElementById('shorts-music-credit');
-    if (credit) credit.textContent = this.musicCredit(music.default);
+    if (credit) credit.textContent = '배경음악은 일기 분위기에 맞춰 자동으로 골라요';
   }
 
   // Narration options appear only when the local voice model is installed (never in the online demo).
@@ -148,11 +147,6 @@ class DiaryApp {
   wantsNarration(id) {
     const box = document.getElementById(id);
     return this.narrationAvailable === true && !!box && box.checked === true;
-  }
-
-  musicCredit(id) {
-    const track = this.musicTracks && this.musicTracks[id];
-    return track ? `음악: ${track.credit}` : '';
   }
 
   selectedMusic(id) {
@@ -944,6 +938,8 @@ class DiaryApp {
     document.getElementById('shorts-story').replaceChildren();
     const aiVideo = document.getElementById('shorts-ai-video');
     if (aiVideo) aiVideo.checked = false;
+    const musicNote = document.getElementById('shorts-music-credit');
+    if (musicNote) musicNote.textContent = '배경음악은 일기 분위기에 맞춰 자동으로 골라요';
     this.updateClipCost();
     document.getElementById('make-shorts').disabled = true;
     document.getElementById('shorts-video').pause();
@@ -1173,7 +1169,7 @@ class DiaryApp {
     // Spoken lines are optional; when given they must pair one-to-one with the scenes.
     const spoken = this.spokenLines();
     if (spoken.length && spoken.length !== captions.length) {
-      status.textContent = `읽어 줄 문장을 장면 수와 같은 ${captions.length}줄로 맞춰 주세요. 비워 두면 자막을 그대로 읽어요.`;
+      status.textContent = `읽어 줄 문장을 장면 수와 같은 ${captions.length}줄로 맞춰 주세요. 비워 두면 장면 문장을 그대로 읽어요.`;
       return;
     }
     const entry = this.shortsEntry;
@@ -1189,13 +1185,15 @@ class DiaryApp {
     this.clipCredits = 0;
     try {
       if (clips && !(await this.prepareClips(captions))) return;
-      status.textContent = this.wantsNarration('shorts-narration') ? '자막을 목소리로 읽고 음악과 합쳐 쇼츠를 만들고 있어요…' : '음악, 자막과 합쳐 쇼츠를 만들고 있어요…';
+      status.textContent = this.wantsNarration('shorts-narration') ? '문장을 목소리로 읽고 음악과 합쳐 쇼츠를 만들고 있어요…' : '음악, 자막과 합쳐 쇼츠를 만들고 있어요…';
       const response = await fetch('/api/shorts', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{date:entry.date,content_hash:entry.content_hash,caption:captions[0]}],captions,clips,music:this.selectedMusic('shorts-music'),narration:this.wantsNarration('shorts-narration'),...(spoken.length ? {spoken} : {})})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '쇼츠 생성 실패');
       const video = document.getElementById('shorts-video'); this.showVideo(video, data.url, data.poster); video.hidden = false;
       const link = document.getElementById('download-shorts'); link.href = data.url; link.download = `${entry.date}_하루쇼츠.mp4`; link.hidden = false;
       const used = clips ? (this.clipCredits == null ? ' AI 영상 차감량은 학교 사용량에서 확인해 주세요.' : ` AI 영상 ${this.clipCredits}크레딧`) : '';
+      const credit = document.getElementById('shorts-music-credit');
+      if (credit && Array.isArray(data.music) && data.music.length) credit.textContent = '음악: ' + data.music.join(' / ');
       status.textContent = `${data.seconds}초 쇼츠가 완성됐어요. 재생하거나 MP4로 저장할 수 있어요.${used}`;
     } catch (error) {status.textContent = error.message + (error.free ? '' : ' 원본 일기는 그대로예요. 완성된 영상 장면은 보관돼요.');}
     finally {
@@ -1290,26 +1288,118 @@ const app = new DiaryApp();
     if (prev) prev.disabled = step === 0;
     if (next) next.textContent = step === steps.length - 1 ? (fromIntro ? '다이어리 시작하기' : '닫기') : '다음';
   };
+  // Switching between the landing page and the diary cross-fades (View Transitions where supported),
+  // and the landing page comes back at the spot it was left.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const calmSwap = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const swap = (direction, change) => {
+    document.documentElement.dataset.swap = direction;
+    if (document.startViewTransition && !calmSwap) document.startViewTransition(change);
+    else change();
+  };
+  let introScroll = 0;
+  const hideIntro = () => {
+    introScroll = window.scrollY;
+    intro.querySelectorAll('video').forEach(video => video.pause());
+    if (dialog.open) dialog.close();
+    swap('forward', () => {
+      intro.hidden = true;
+      document.body.classList.remove('intro-open');
+      window.scrollTo(0, 0);
+    });
+  };
+  const showIntro = () => swap('back', () => {
+    intro.hidden = false;
+    document.body.classList.add('intro-open');
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, introScroll);
+    document.documentElement.style.scrollBehavior = '';
+  });
+  // Going to the diary adds a history entry, so the browser's Back button returns to the landing page.
   const enterDiary = () => {
     remember();
-    intro.querySelectorAll('video').forEach(video => video.pause());
-    intro.hidden = true;
-    document.body.classList.remove('intro-open');
-    if (dialog.open) dialog.close();
-    const date = document.getElementById('display-date');
-    if (date && date.scrollIntoView) window.scrollTo(0, 0);
+    if (!intro.hidden && history.pushState) history.pushState({sddView: 'diary'}, '');
+    hideIntro();
   };
+  window.addEventListener('popstate', event => {
+    const toDiary = event.state && event.state.sddView === 'diary';
+    if (toDiary && !intro.hidden) hideIntro();
+    else if (!toDiary && intro.hidden && introShown) showIntro();
+  });
   const openGuide = fromIntroScreen => {
     fromIntro = fromIntroScreen;
     show(0);
     if (typeof dialog.showModal === 'function') dialog.showModal();
     if (next && next.focus) next.focus();
   };
+  let introShown = false;
   let seen = false;
   try { seen = localStorage.getItem(KEY) === '1'; } catch (error) { seen = false; }
-  if (!seen || new URLSearchParams(location.search).has('intro')) {
+  // Coming back (Back button) from another page to an entry that was the diary reopens the diary, not the landing page.
+  const returningState = history.state && history.state.sddView === 'diary' ? history.state : null;
+  if (returningState && returningState.date) {
+    const restore = (tries = 0) => {
+      if (app.requestInProgress && tries < 40) { setTimeout(() => restore(tries + 1), 100); return; }
+      if (returningState.date !== currentDate()) app.goToDate(returningState.date);
+    };
+    setTimeout(restore, 0);
+  }
+  if (!returningState && (!seen || new URLSearchParams(location.search).has('intro'))) {
     intro.hidden = false;
     document.body.classList.add('intro-open');
+    introShown = true;
+  } else if (history.pushState && !(history.state && history.state.sddView === 'diary')) {
+    // Returning visitors open straight on the diary; a landing entry is put behind it so Back still reaches it.
+    history.replaceState({sddView: 'intro'}, '');
+    history.pushState({sddView: 'diary'}, '');
+  }
+  introShown = true;
+  // Inside the diary, Back steps back through what was opened there: a popup closes first,
+  // and after '시연 기록 불러오기' the previous date comes back, before the landing page shows again.
+  const pad = n => String(n).padStart(2, '0');
+  const currentDate = () => `${String(app.selectedYear).padStart(4, '0')}-${pad(app.selectedMonth + 1)}-${pad(app.selectedDate)}`;
+  if (history.replaceState && history.state && history.state.sddView === 'diary' && !history.state.date) {
+    history.replaceState({sddView: 'diary', date: currentDate()}, '');
+  }
+  const loadDemo = app.loadDemoData.bind(app);
+  app.loadDemoData = async () => {
+    const before = currentDate();
+    await loadDemo();
+    if (history.pushState && currentDate() !== before) {
+      history.replaceState(Object.assign({}, history.state, {sddView: 'diary', date: before, dialog: null}), '');
+      history.pushState({sddView: 'diary', date: currentDate()}, '');
+    }
+  };
+  let closingByBack = false;
+  // Short notices (dialog-info) are left out: they close by themselves or with one tap.
+  document.querySelectorAll('dialog:not(#dialog-info)').forEach(box => {
+    new MutationObserver(() => {
+      if (box.open && intro.hidden && history.pushState && !(history.state && history.state.dialog === box.id)) {
+        history.pushState({sddView: 'diary', date: currentDate(), dialog: box.id}, '');
+      }
+    }).observe(box, {attributes: true, attributeFilter: ['open']});
+    box.addEventListener('close', () => {
+      if (!closingByBack && history.state && history.state.dialog === box.id) history.back();
+    });
+  });
+  window.addEventListener('popstate', event => {
+    const state = event.state || {};
+    if (state.sddView !== 'diary') return;
+    document.querySelectorAll('dialog[open]').forEach(box => {
+      if (box.id !== state.dialog) { closingByBack = true; box.close(); closingByBack = false; }
+    });
+    if (state.date && state.date !== currentDate()) swap('back', () => app.goToDate(state.date));
+  });
+  // The diary's title leads back to the landing page.
+  const homeTitle = document.querySelector('.app-header .app-title');
+  if (homeTitle) {
+    homeTitle.style.cursor = 'pointer';
+    homeTitle.setAttribute('role', 'link');
+    homeTitle.setAttribute('tabindex', '0');
+    homeTitle.setAttribute('title', '첫 화면으로');
+    const goHome = () => { if (intro.hidden) { if (history.pushState) history.pushState({sddView: 'intro'}, ''); showIntro(); } };
+    homeTitle.addEventListener('click', goHome);
+    homeTitle.addEventListener('keydown', event => { if (event.key === 'Enter') goHome(); });
   }
   intro.querySelectorAll('[data-intro]').forEach(button => button.addEventListener('click', () =>
     (button.dataset.intro === 'guide' ? openGuide(true) : enterDiary())));

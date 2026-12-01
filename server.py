@@ -1,5 +1,6 @@
 """1인용 로컬 다이어리 서버. 개인 기록과 요청 내용을 로그에 남기지 않는다."""
 import json
+import os
 import re
 import threading
 import time
@@ -46,7 +47,7 @@ FILES = {
     '/demo/three-year-poster.png': ('previews/example-three-year-poster.png', 'image/png'),
     '/demo/long-diary-poster.png': ('previews/shorts-2.png', 'image/png'),
     **{f'/assets/demo-{name}.png': (f'assets/demo-{name}.png', 'image/png')
-       for name in ('walk', 'tea', 'diary')},
+       for name in ('walk', 'tea', 'diary', 'snow', 'run', 'exhibit')},
 }
 
 
@@ -131,7 +132,7 @@ def prepare_story(db, data):
             return 409, {'error': '구성 중 일기가 바뀌어 결과를 연결하지 않았어요. 원본은 유지돼요.'}
         db.set_setting(key, json.dumps({'version': STORY_VERSION, 'content_hash': entry['content_hash'],
                                        'captions': story['captions'], 'narration': story.get('narration'),
-                                       'narrator': story.get('narrator'), 'others': story.get('others')}, ensure_ascii=False))
+                                       'narrator': story.get('narrator'), 'others': story.get('others'), 'mood': story.get('mood')}, ensure_ascii=False))
         if story.get('narrator') and not story_api.validate_cast(db.get_setting(NARRATOR_KEY)):
             db.set_setting(NARRATOR_KEY, story['narrator'])  # the diarist looks the same in every later diary too
         return 200, {**story, 'cached': False}
@@ -375,13 +376,31 @@ def create_three_year_video(db, data):
         return 409, {'error': '구성 중 일기가 바뀌었어요. 다시 확인해 주세요.'}
     # Closing montage: the three years' watercolors side by side (already checked above, no new pictures).
     items.append(make_ending('같은 날, 세 해', [media_file(db, e['image_path']) for e in entries], [e['date'][:4] for e in entries]))
+    if 'music' in data:
+        switch = ending_music(music)
+    else:  # open with the first year's mood and close with the last year's
+        music = chosen_music(data, story_mood(db, entries[0]))
+        last = chosen_music(data, story_mood(db, entries[-1]))
+        switch = last if last != music else None
     return render_and_save_video(db, items, {e['date']: e['content_hash'] for e in entries}, 'three-year', True,
-                                 music, ending_music(music), narrate)
+                                 music, switch, narrate)
 
 
-def chosen_music(data):
-    music = data.get('music', DEFAULT_MUSIC)
-    if music not in MUSIC:
+def story_mood(db, entry):
+    """The mood the story call picked for this diary text, or None."""
+    try:
+        cached = json.loads(db.get_setting('shorts_story:' + entry['date'], 'null'))
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(cached, dict) or cached.get('content_hash') != entry['content_hash']:
+        return None
+    return story_api.validate_mood(cached.get('mood'))
+
+
+def chosen_music(data, mood=None):
+    """An explicit choice wins; otherwise the track follows the diary's mood."""
+    music = data.get('music', mood or DEFAULT_MUSIC)
+    if not isinstance(music, str) or music not in MUSIC:
         raise ValueError('배경음악 선택을 확인해 주세요.')
     return music
 
@@ -518,7 +537,7 @@ def create_video(db, data, shorts=False):
                 if clip:
                     item['clip'] = clip
     status, result = render_and_save_video(db, items, {i['date']: i['content_hash'] for i in selection}, 'day' if shorts else 'memory', shorts,
-                                           chosen_music(data), None, chosen_narration(data))
+                                           chosen_music(data, story_mood(db, entry) if shorts else None), None, chosen_narration(data))
     if shorts and status == 200:
         remember_edited_story(db, entry, [caption.strip() for caption in captions], spoken)
     return status, result
@@ -542,7 +561,7 @@ def remember_edited_story(db, entry, captions, spoken=None):
     db.set_setting(key, json.dumps({'version': STORY_VERSION, 'content_hash': entry['content_hash'], 'captions': captions,
                                    'narration': spoken, 'ai_captions': cached.get('ai_captions', cached['captions']),
                                    'narrator': cached.get('narrator'), 'others': cached.get('others'),
-                                   'demo': cached.get('demo') is True, 'edited': True}, ensure_ascii=False))
+                                   'mood': cached.get('mood'), 'demo': cached.get('demo') is True, 'edited': True}, ensure_ascii=False))
 
 
 class DiaryHandler(BaseHTTPRequestHandler):
@@ -592,8 +611,12 @@ class DiaryHandler(BaseHTTPRequestHandler):
 
     def handle_request(self):
         host = f'127.0.0.1:{self.server.server_port}'
-        if self.headers.get('Host') != host or (
-                self.command != 'GET' and self.headers.get('Origin') != f'http://{host}'):
+        allowed = {host: f'http://{host}'}
+        if PUBLIC_HOST:
+            allowed[PUBLIC_HOST] = f'https://{PUBLIC_HOST}'
+        request_host = self.headers.get('Host')
+        if request_host not in allowed or (
+                self.command != 'GET' and self.headers.get('Origin') not in allowed.values()):
             self.reply(403, {'error': '로컬 앱 화면에서 요청해 주세요.'})
             return
         parsed = urlsplit(self.path)
@@ -736,6 +759,21 @@ class DiaryHandler(BaseHTTPRequestHandler):
     do_DELETE = handle_request
 
 
+# Shared demo: set DIARY_PUBLIC_HOST to the tunnel's host name to let that address in as well.
+# Then the costly AI calls (scene videos, pictures) are switched off; cached results still show.
+PUBLIC_HOST = os.environ.get('DIARY_PUBLIC_HOST', '').strip()
+PUBLIC_OFF = '공유 시연에서는 AI 영상·그림 생성이 꺼져 있어요. 미리 만든 결과로 둘러봐 주세요.'
+
+
+def _public_off(*args, **kwargs):
+    raise ValueError(PUBLIC_OFF)
+
+
+if PUBLIC_HOST:
+    video_api.submit_clip = _public_off
+    image_api.generate_image = _public_off
+
+
 def run_server(port=8766):
     with ThreadingHTTPServer(('127.0.0.1', port), DiaryHandler) as server:
         print(f'3년 다이어리: http://127.0.0.1:{port}', flush=True)
@@ -746,4 +784,4 @@ def run_server(port=8766):
 
 
 if __name__ == '__main__':
-    run_server()
+    run_server(int(os.environ.get("DIARY_PORT", 8766)))

@@ -160,6 +160,21 @@ class MusicTests(unittest.TestCase):
         self.assertEqual(status, 400)
         story.assert_not_called(); image.assert_not_called()
 
+    def test_music_follows_diary_mood_unless_chosen(self):
+        self.assertEqual(server.chosen_music({}, 'warm'), 'warm')
+        self.assertEqual(server.chosen_music({'music': 'bright'}, 'warm'), 'bright')
+        self.assertEqual(server.chosen_music({}, None), video.DEFAULT_MUSIC)
+        self.assertTrue(set(server.story_api.MOODS) <= set(video.MUSIC))
+        self.assertIsNone(server.story_api.validate_mood('../x'))
+
+        class Settings:
+            def get_setting(self, key, default=None):
+                return '{"content_hash": "h", "mood": "hopeful"}'
+
+        entry = {'date': '2024-12-01', 'content_hash': 'h'}
+        self.assertEqual(server.story_mood(Settings(), entry), 'hopeful')
+        self.assertIsNone(server.story_mood(Settings(), {**entry, 'content_hash': 'changed'}))
+
     def test_settings_list_tracks_and_day_video_records_music(self):
         status, settings = self.request('GET', '/api/settings')
         self.assertEqual(settings['music']['default'], video.DEFAULT_MUSIC)

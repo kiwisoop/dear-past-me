@@ -38,9 +38,9 @@
         <h2 class="intro-heading reveal">같은 날짜, 세 번의 나를<br>한 장에서 만나요</h2>
         <p class="intro-sub reveal">달력에서 날짜 하나만 고르면 그날의 세 해 일기가 나란히 열려요. 작년 오늘의 나는 뭘 했는지, 펼쳐 보기만 하면 돼요.</p>
         <div class="intro-cards">
-          <figure class="intro-card reveal"><img src="/assets/demo-walk.png" alt="은행나무길을 걷는 두 사람 수채화" loading="lazy"><figcaption><strong>2024</strong>휴강 날, 친구와 걸은 은행나무길</figcaption></figure>
-          <figure class="intro-card reveal"><img src="/assets/demo-tea.png" alt="창가의 유자차 수채화" loading="lazy"><figcaption><strong>2025</strong>비 오는 날, 창가에서 마신 유자차</figcaption></figure>
-          <figure class="intro-card reveal"><img src="/assets/demo-diary.png" alt="책상 위 일기장 수채화" loading="lazy"><figcaption><strong>2026</strong>발표 이틀 전, 다시 읽은 지난 일기</figcaption></figure>
+          <figure class="intro-card reveal"><img src="/assets/demo-snow.png" alt="첫눈 내린 운동장에서 눈사람을 만드는 두 사람 수채화" loading="lazy"><figcaption><strong>2024</strong>첫눈 온 날, 친구와 만든 작은 눈사람</figcaption></figure>
+          <figure class="intro-card reveal"><img src="/assets/demo-run.png" alt="새벽 호숫가를 달리는 사람 수채화" loading="lazy"><figcaption><strong>2025</strong>영하 3도 새벽, 처음 나선 아침 달리기</figcaption></figure>
+          <figure class="intro-card reveal"><img src="/assets/demo-exhibit.png" alt="졸업 전시장에서 작품 화면을 보는 두 사람 수채화" loading="lazy"><figcaption><strong>2026</strong>졸업 전시 마지막 날, 다시 찾은 그날의 일기</figcaption></figure>
         </div>
       </div>
     </section>
@@ -53,7 +53,7 @@
         <div class="intro-copy">
           <p class="intro-eyebrow reveal">02 · Shorts</p>
           <h2 class="intro-heading reveal">일기 한 편이<br>작은 영화가 돼요</h2>
-          <p class="intro-sub reveal">AI가 일기에서 장면이 될 문장을 고르고, 수채화 영상에 자막·목소리·배경음악을 얹어 세로 쇼츠로 만들어요. 세 해를 이어 붙인 3년 쇼츠도 돼요.</p>
+          <p class="intro-sub reveal">AI가 일기에서 장면이 될 문장을 고르고, 수채화 영상에 일기를 읽어 주는 목소리와 배경음악을 얹어 세로 쇼츠로 만들어요. 세 해를 이어 붙인 3년 쇼츠도 돼요.</p>
           <ul class="intro-points reveal">
             <li>문장은 만들기 전에 직접 고칠 수 있어요</li>
             <li>AI 영상은 장면마다 금액을 먼저 알려 줘요</li>
@@ -71,9 +71,9 @@
           <p class="intro-sub reveal">과거의 나에게 물으면 AI가 대신 지어내지 않아요. 그날 세 해의 일기에서 답이 되는 문장을 찾아 내가 쓴 그대로 보여 주고, 적은 적이 없으면 솔직하게 모른다고 해요.</p>
         </div>
         <div class="intro-ask-card reveal" aria-label="질문 예시">
-          <p class="intro-ask-q">지은이랑 뭐 했어?</p>
-          <blockquote><span>2024년 11월 17일</span>3교시 수업이 휴강이라는 문자를 받고 지은이랑 학교 뒤 은행나무길을 걷기로 했다.</blockquote>
-          <blockquote><span>2026년 11월 17일</span>저녁에는 지은이에게 발표 연습을 들어 달라고 영상통화를 걸었다.</blockquote>
+          <p class="intro-ask-q">엄마랑 무슨 얘기 했어?</p>
+          <blockquote><span>2024년 12월 1일</span>기말고사 끝나면 집에 오라고, 그때 내가 좋아하는 갈비찜을 해 주겠다고 했다.</blockquote>
+          <blockquote><span>2026년 12월 1일</span>엄마는 고생했다며, 이번 주말에 집에 오면 갈비찜을 해 놓겠다고 했다.</blockquote>
           <p class="intro-ask-note">시연용 가상 일기의 실제 결과예요</p>
         </div>
       </div>
@@ -190,12 +190,12 @@
     <h2 id="shorts-title">이 일기로 쇼츠 만들기</h2>
     <p id="shorts-date" class="demo-label"></p>
     <ol id="shorts-story" class="shorts-story" aria-label="장면 문장"></ol>
-    <p class="demo-label shorts-hint">문장을 누르면 고칠 수 있어요. 자막과 목소리에 그대로 쓰여요.</p>
+    <p class="demo-label shorts-hint">문장을 누르면 고칠 수 있어요. 목소리가 그대로 읽어 줘요.</p>
     <textarea id="shorts-captions" hidden></textarea>
     <button id="retry-story" class="btn-delete" hidden>이야기 다시 구성</button>
     <div class="shorts-options">
       <label><input type="checkbox" id="shorts-ai-video"> AI 영상으로 움직이기 <span id="shorts-video-cost" class="demo-label"></span></label>
-      <label class="narration-option" hidden><input type="checkbox" id="shorts-narration" checked> 자막 읽어 주기</label>
+      <label class="narration-option" hidden><input type="checkbox" id="shorts-narration" checked> 목소리로 읽어 주기 (끄면 자막으로)</label>
     </div>
     <p id="shorts-status" role="status"></p>
     <div class="shorts-actions">
@@ -236,7 +236,7 @@
       </li>
       <li class="guide-step" data-step="3" hidden>
         <h3>쇼츠로 만들어요</h3>
-        <p>일기 아래 ‘쇼츠 만들기’를 누르면 AI가 장면 문장을 구성해요. 문장을 눌러 고친 뒤 만들면 자막·목소리·배경음악이 들어간 세로 영상이 나와요.</p>
+        <p>일기 아래 ‘쇼츠 만들기’를 누르면 AI가 장면 문장을 구성해요. 문장을 눌러 고친 뒤 만들면 일기를 읽어 주는 목소리와 배경음악이 들어간 세로 영상이 나와요.</p>
         <p>‘AI 영상으로 움직이기’를 켜면 장면마다 움직이는 영상을 만들어요(장면마다 크레딧이 들고, 만들기 전에 금액을 알려 줘요). ‘3년 쇼츠 만들기’는 세 해를 하나의 영상으로 이어요.</p>
       </li>
       <li class="guide-step" data-step="4" hidden>

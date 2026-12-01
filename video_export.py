@@ -452,7 +452,8 @@ def clip_seconds(clip):
         return None
 
 
-def _create_shorts_scene(image_path, date_str, caption, output_video, font_path, temp_dir, scene_index=0, seconds=None, clip=None):
+def _create_shorts_scene(image_path, date_str, caption, output_video, font_path, temp_dir, scene_index=0, seconds=None, clip=None,
+                         show_caption=True):
     date_text = datetime.strptime(date_str, '%Y-%m-%d').strftime('%Y.%m.%d')
     seconds = scene_duration(caption) if seconds is None else seconds
     if clip:
@@ -467,14 +468,16 @@ def _create_shorts_scene(image_path, date_str, caption, output_video, font_path,
     else:
         source = ['-loop', '1', '-framerate', '24', '-i', str(image_path)]
         hold = ''
-    lines = caption_lines(caption)
+    # With narration the voice tells the story, so only the small date stays on screen; captions are drawn
+    # only for shorts without a voice.
+    lines = caption_lines(caption) if show_caption else []
     fontsize = 36 if len(lines) >= 4 else 42
     line_height = round(fontsize * 1.45)
     box_top = CAPTION_BOTTOM - len(lines) * line_height - 48
     filters = [
         'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1' + (slow if clip else '') + ',fps=24' + hold,
-        'drawbox=x=0:y=0:w=iw:h=ih:color=black@0.20:t=fill',
-        f'drawbox=x=30:y={box_top}:w=660:h={CAPTION_BOTTOM - box_top}:color=black@0.38:t=fill',
+        'drawbox=x=0:y=0:w=iw:h=ih:color=black@0.20:t=fill' if lines else 'drawbox=x=0:y=0:w=iw:h=150:color=black@0.18:t=fill',
+        *([f'drawbox=x=30:y={box_top}:w=660:h={CAPTION_BOTTOM - box_top}:color=black@0.38:t=fill'] if lines else []),
         f"drawtext=fontfile='{font_path}':text='{date_text}':fontsize=23:fontcolor=white:x=48:y=90:shadowcolor=black@0.6:shadowx=1:shadowy=2",
     ]
     # Phrase-by-phrase reveal: each line fades in in place, like the diary being read aloud.
@@ -506,7 +509,7 @@ MUSIC = {
     'hopeful': ('music/hopeful-ukulele-rising.ogg', '희망찬 우쿨렐레', 'Ukulele Rising — Squire Tuck, CC BY 4.0'),
     'guitar': ('guitar.ogg', '기존 기타 샘플', 'AcousticGuitarSample — RyGuy, Public Domain'),
 }
-DEFAULT_MUSIC = 'bright'
+DEFAULT_MUSIC = 'calm'  # used when the diary's mood is unknown
 MUSIC_CROSSFADE = 1.5
 MUSIC_LOUDNESS = 'loudnorm=I=-18:TP=-2:LRA=11'  # Even level across tracks of different loudness.
 
@@ -610,7 +613,8 @@ def export_video(items, output_path, shorts=False, music=DEFAULT_MUSIC, switch_m
                     str(scene_output),
                     font_path,
                     temp_dir,
-                    **({'scene_index': scene_index, 'seconds': item_duration(item, True), 'clip': item.get('clip')} if shorts else {})
+                    **({'scene_index': scene_index, 'seconds': item_duration(item, True), 'clip': item.get('clip'),
+                        'show_caption': not item.get('narration')} if shorts else {})
                 )
                 scene_index += 1
                 scene_videos.append(str(scene_output))

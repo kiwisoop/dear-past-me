@@ -82,7 +82,7 @@ class VideoTests(unittest.TestCase):
                 status, result = self.request('POST', '/api/shorts', {'items':[{'date':entry['date'], 'content_hash':entry['content_hash']}], 'captions':['잠깐의 산책', '가벼워진 마음']})
                 self.assertEqual((status,result['seconds']), (200,8))
                 self.assertEqual([i['caption'] for i in render.call_args.args[0]], ['잠깐의 산책','가벼워진 마음'])
-                self.assertEqual(render.call_args.kwargs, {'shorts':True, 'music':'bright', 'switch_music':None})
+                self.assertEqual(render.call_args.kwargs, {'shorts':True, 'music':'calm', 'switch_music':None})
                 self.assertTrue(all(i['date'] == entry['date'] for i in render.call_args.args[0]))
                 provider.assert_not_called()
             self.assertEqual(self.db.get_diary(entry['date'])['content'], content.strip())
@@ -115,7 +115,7 @@ class VideoTests(unittest.TestCase):
         with patch.object(server, 'Database', side_effect=AssertionError('시연은 DB를 사용하지 않아요')):
             status, page, mime = self.request('GET', '/demo/long-diary')
             self.assertEqual((status, mime), (200, 'text/html; charset=utf-8'))
-            self.assertIn('휴강 문자'.encode(), page)  # the current demo diary text
+            self.assertIn('올해 첫눈'.encode(), page)  # the current demo diary text
             self.assertIn(b'/demo/three-year.mp4', page)
             self.assertEqual(self.request('GET', '/demo/three-year.mp4', headers={'Range':'bytes=0-15'})[0], 206)
             self.assertEqual(self.request('GET', '/demo/three-year-poster.png')[0], 200)

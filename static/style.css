@@ -224,7 +224,7 @@ body.intro-open { background: #f6efe0; }
 .intro-menu a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
 .intro-nav-cta { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--green); color: #fffdf6; font-size: 13.5px; }
 .intro-hero { position: relative; min-height: calc(100vh - 64px); min-height: calc(100svh - 64px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 72px 20px 96px; color: #fffdf6;
-  background: linear-gradient(180deg, rgba(20,26,22,.45), rgba(20,26,22,.70)), url('/assets/demo-walk.png') center 40% / cover no-repeat; }
+  background: linear-gradient(180deg, rgba(20,26,22,.45), rgba(20,26,22,.70)), url('/assets/demo-snow.png') center 55% / cover no-repeat; }
 .intro-hero-inner { max-width: 980px; }
 .intro-kicker { margin: 0 0 18px; font-size: 14px; letter-spacing: .32em; opacity: .9; }
 .intro-display { margin: 0 0 26px; font-size: clamp(54px, 11vw, 148px); line-height: 1.02; font-weight: 600; letter-spacing: -.03em; color: var(--amber); text-shadow: 0 2px 4px rgba(0,0,0,.35), 0 8px 36px rgba(0,0,0,.45); word-break: keep-all; }
@@ -464,3 +464,55 @@ body { background: #f6efe0; }
 .app-header.is-compact .btn-guide { height: 36px; padding: 0 14px; font-size: 12.5px; }
 @media (max-width: 720px) { .app-header.is-compact { width: min(calc(100% - 24px), 300px); min-height: 42px; } .app-header.is-compact .app-title.script-title { font-size: 25px; } .app-header.is-compact .btn-guide { height: 32px; padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .app-header, .app-header .app-title.script-title, .app-header .bookmark-icon, .app-header .btn-guide { transition: none; } }
+
+/* Smooth flow: the landing page and the diary cross-fade with a slight slide, and popups shrink back
+   into a pill when they close (where the browser supports it). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+:root[data-swap=forward]::view-transition-old(root) { animation-name: swap-out-up; }
+:root[data-swap=forward]::view-transition-new(root) { animation-name: swap-in-up; }
+:root[data-swap=back]::view-transition-old(root) { animation-name: swap-out-down; }
+:root[data-swap=back]::view-transition-new(root) { animation-name: swap-in-down; }
+@keyframes swap-out-up { to { opacity: 0; transform: translateY(-24px) scale(.985); } }
+@keyframes swap-in-up { from { opacity: 0; transform: translateY(24px); } }
+@keyframes swap-out-down { to { opacity: 0; transform: translateY(24px) scale(.985); } }
+@keyframes swap-in-down { from { opacity: 0; transform: translateY(-24px); } }
+.dialog-info, .dialog-image, .shorts-dialog { transition: opacity .28s ease, transform .32s cubic-bezier(.4,0,.6,1), overlay .32s allow-discrete, display .32s allow-discrete; }
+.dialog-info:not([open]), .dialog-image:not([open]), .shorts-dialog:not([open]) { opacity: 0; transform: scale(.5, .16); }
+.dialog-info::backdrop, .dialog-image::backdrop, .shorts-dialog::backdrop { transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; }
+.dialog-info:not([open])::backdrop, .dialog-image:not([open])::backdrop, .shorts-dialog:not([open])::backdrop { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .dialog-info, .dialog-image, .shorts-dialog, .dialog-info::backdrop, .dialog-image::backdrop, .shorts-dialog::backdrop { transition: none; }
+}
+/* Shorts dialogs, saved shorts, ask answers and the shorts example page in the same style as the rest. */
+.shorts-dialog h2, #videos-title { font-family: NanumPen, MaruBuri, serif; font-weight: 400; font-size: 34px; margin: 0 0 6px; }
+.shorts-dialog .demo-label, #videos-status, #shorts-status { font-family: NanumPen, MaruBuri, serif; font-size: 18px; }
+#shorts-story { padding-left: 0; list-style: none; counter-reset: scene; }
+#shorts-story li { counter-increment: scene; display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 4px 6px 4px 4px; border: 0; border-radius: 999px; background: rgba(48,75,59,.06); }
+#shorts-story li::before { content: counter(scene); flex: 0 0 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #141816; color: #f2c14e; font-family: NanumPen, MaruBuri, serif; font-size: 18px; }
+.story-line { font-family: NanumPen, MaruBuri, serif; font-size: 21px; line-height: 1.5; border-radius: 999px; padding: 4px 12px; }
+.shorts-options label { font-family: NanumPen, MaruBuri, serif; font-size: 19px; }
+.shorts-actions button { font-family: NanumPen, MaruBuri, serif; font-size: 20px; height: 44px; }
+#shorts-video, #saved-videos video { border-radius: 28px; background: #141816; }
+#download-shorts, .long-demo-download { display: block; width: fit-content; margin: 8px auto; padding: 10px 26px; border-radius: 999px; background: #141816; color: #f6efe0; text-decoration: none; font-family: NanumPen, MaruBuri, serif; font-size: 20px; border: 0; }
+#saved-videos section { margin: 0 0 14px; padding: 16px 18px; border: 0; border-radius: 28px; background: rgba(48,75,59,.06); }
+#saved-videos h3, #saved-videos p { font-family: NanumPen, MaruBuri, serif; }
+#saved-videos button { border-radius: 999px; font-family: NanumPen, MaruBuri, serif; font-size: 18px; }
+#close-videos, #close-shorts { border-radius: 999px; font-family: NanumPen, MaruBuri, serif; font-size: 20px; height: 44px; padding: 0 26px; }
+.ask-results { padding: 0; list-style: none; }
+.ask-quote { margin: 0 0 10px; padding: 14px 18px; border-radius: 24px; background: #fffdf6; box-shadow: 0 10px 24px -20px rgba(75,53,38,.6); }
+.ask-quote blockquote { border-left: 0 !important; padding-left: 0 !important; font-size: 18px; }
+.ask-date, .ask-quote summary, .ask-go { font-family: NanumPen, MaruBuri, serif; font-size: 17px; }
+#ask-status { font-family: NanumPen, MaruBuri, serif; font-size: 19px; }
+.long-demo-page { max-width: 1160px; margin: 18px auto 0; padding: 40px clamp(18px, 4vw, 48px) 64px; border-radius: 40px; background: #fffdf6; box-shadow: 0 20px 44px -30px rgba(75,53,38,.45); }
+.long-demo-intro { border-bottom: 1px dashed var(--rule); }
+.long-demo-date { font-family: Hurricane, cursive; font-size: 30px; color: var(--green); margin: 0; }
+.long-demo-intro h1 { font-family: NanumPen, MaruBuri, serif; font-weight: 400; font-size: clamp(42px, 5.6vw, 68px); line-height: 1.1; }
+.long-demo-intro p, .demo-movie figcaption p, .demo-card-text, .demo-notes { font-family: NanumPen, MaruBuri, serif; font-size: 20px; line-height: 1.55; }
+.demo-movie video { border-radius: 36px; box-shadow: 0 26px 50px -28px rgba(0,0,0,.65); }
+.demo-movie h2 { font-family: NanumPen, MaruBuri, serif; font-weight: 400; font-size: 30px; }
+.demo-duration { font-family: NanumPen, MaruBuri, serif; font-size: 20px; color: var(--muted); }
+.demo-diaries h2 { font-family: NanumPen, MaruBuri, serif; font-weight: 400; font-size: 36px; }
+.demo-card { border: 0; border-radius: 32px; box-shadow: 0 18px 40px -28px rgba(75,53,38,.5); }
+.demo-card h3 { font-family: NanumPen, MaruBuri, serif; font-weight: 400; font-size: 28px; margin: 0 0 6px; color: var(--green); }
+@media (max-width: 720px) { .long-demo-page { margin: 12px 8px 0; border-radius: 28px; } }

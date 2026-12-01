@@ -217,12 +217,12 @@ function v2Checks() {
   assert.match(els['past-banner-text'].textContent, /2025년의 오늘은 아직/, '미래 날짜(2026)는 제외하고 가장 최근 해를 기준');
   app.koreanToday = realToday;
   console.log('오늘의 질문·지난 기록 안내 검사 통과');
-  // Music: no picker; the default track's credit is shown and requests leave music to the server default.
+  // Music: no picker; the server matches the track to the diary's mood, so requests leave music unset.
   const mus = {'shorts-music-credit':{textContent:''}};
   context.document = {getElementById: id => mus[id] || null};
   app.setupMusic({default:'bright', tracks:[{id:'bright',label:'경쾌한 어쿠스틱',credit:'Redwood Trail — Jason Shaw, CC BY 3.0'},{id:'calm',label:'잔잔한 기타',credit:'Acoustic Meditation — Jason Shaw, CC BY 3.0 US'}]});
-  assert.match(mus['shorts-music-credit'].textContent, /Redwood Trail/, '기본 곡 출처 표기');
-  assert.equal(app.selectedMusic('shorts-music'), undefined, '선택 칸이 없으면 서버 기본 곡');
+  assert.match(mus['shorts-music-credit'].textContent, /자동/, '자동 선곡 안내');
+  assert.equal(app.selectedMusic('shorts-music'), undefined, '선택 칸이 없으면 서버가 분위기로 선곡');
   // Cheer line: invite to write today, praise once today is written, a saying on other dates.
   const cheer = {textContent:''};
   context.document = {getElementById: id => id === 'daily-cheer' ? cheer : null};
