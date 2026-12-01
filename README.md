@@ -4,9 +4,9 @@
 > 같은 날짜의 일기를 3년 동안 한 화면에 쌓고, AI가 그 일기를 **짧은 이야기·수채화·장면마다 움직이는 세로 쇼츠 영상**으로 만들어 주는 웹 앱입니다.
 > **과거의 나에게 물으면, AI는 답을 쓰지 않고 내 일기에서 답이 되는 문장을 고릅니다. 근거가 없으면 답을 만들지 않습니다.**
 
-**[▶ 온라인 시연판 열기](https://kiwisoop.github.io/same-day-diary/)** · **[쇼츠 예시 페이지](https://kiwisoop.github.io/same-day-diary/site/shorts.html)** · 인공지능활용실습 기말 프로젝트
+**[▶ 온라인 시연판 열기](https://kiwisoop.github.io/dear-past-me/)** · **[쇼츠 예시 페이지](https://kiwisoop.github.io/dear-past-me/site/shorts.html)** · 인공지능활용실습 기말 프로젝트
 
-![Dear Past Me 메인 화면: 같은 11월 17일의 2024·2025년 일기가 위아래로 놓여 있고, 각 일기 뒤에 그날의 수채화가 은은하게 깔려 있다](docs/images/01-main.jpg)
+![Dear Past Me 메인 화면: 12월 1일의 2024·2025년 일기가 위아래로 놓여 있고, 각 일기 뒤에 그날의 수채화가 은은하게 깔려 있다](docs/images/01-main.jpg)
 
 ## 이런 결과물을 만듭니다
 
@@ -17,15 +17,15 @@
     <th>3년 쇼츠 마무리</th>
   </tr>
   <tr>
-    <td><img src="docs/images/day-shorts.gif" width="230" alt="2024년 일기로 만든 쇼츠: 친구와 은행나무길을 걷는 장면 등 네 장면이 모두 다른 AI 영상으로 움직이고 자막이 떠오른다"></td>
-    <td><img src="docs/images/three-year-years.gif" width="230" alt="3년 쇼츠 중간: 2025년 카페와 창가, 2026년 책상 장면에서도 같은 주인공이 나온다"></td>
+    <td><img src="docs/images/day-shorts.gif" width="230" alt="2024년 일기로 만든 쇼츠: 첫눈 온 아침과 눈사람, 도서관 창가 장면이 AI 영상으로 움직인다"></td>
+    <td><img src="docs/images/three-year-years.gif" width="230" alt="3년 쇼츠 중간: 2025년 새벽 호숫가와 현관, 2026년 졸업 전시장 장면에서도 같은 주인공이 나온다"></td>
     <td><img src="docs/images/three-year-ending.gif" width="230" alt="3년 쇼츠 마무리: 세 해의 수채화가 차례로 나타나는 같은 날, 세 해 장면"></td>
   </tr>
 </table>
 
-소리가 있는 원본 영상: [하루 쇼츠 MP4](previews/example-day.mp4) · [3년 쇼츠 MP4](previews/example-three-year.mp4) · 브라우저에서 바로 보기: [쇼츠 예시 페이지](https://kiwisoop.github.io/same-day-diary/site/shorts.html)
+소리가 있는 원본 영상: [하루 쇼츠 MP4](previews/example-day.mp4) · [3년 쇼츠 MP4](previews/example-three-year.mp4) · 브라우저에서 바로 보기: [쇼츠 예시 페이지](https://kiwisoop.github.io/dear-past-me/site/shorts.html)
 
-장면 영상은 Seedance(학교 API)로 만든, 기록을 바탕으로 재구성한 시각적 표현입니다. 일기마다 정한 **같은 인물 설명**을 모든 장면 프롬프트에 반복해 넣어 장면마다 외형이 달라지는 현상을 줄였습니다(보장은 아닙니다). 자막과 목소리는 이 컴퓨터에서 얹습니다.
+장면 영상은 Seedance(학교 API)로 만든, 기록을 바탕으로 재구성한 시각적 표현입니다. 일기마다 정한 **같은 인물 설명**을 모든 장면 프롬프트에 반복해 넣어 장면마다 외형이 달라지는 현상을 줄였습니다(보장은 아닙니다). 목소리와 배경음악은 이 컴퓨터에서 얹습니다.
 
 ## 3단계로 보는 사용 흐름
 
@@ -33,7 +33,7 @@
 |---|---|---|
 | 같은 월·일에 세 해의 일기를 나란히 씁니다. 날마다 **오늘의 질문**과 응원 문구가 있고, 저장하면 그날의 **수채화**가 일기 배경에 은은하게 깔립니다. | AI가 일기를 읽고 **사건을 장면 문장 몇 개**로 정리합니다. 문장은 쇼츠 창에서 눌러 바로 고칠 수 있습니다. | 원하면 장면마다 **AI 영상(Seedance)**을 만들고, **일기를 읽어 주는 AI 목소리**(끄면 자막)와 **일기 분위기에 맞춘 배경음악**을 더해 **720×1280 세로 쇼츠**를 만듭니다. 같은 날의 세 해는 **3년 쇼츠** 한 편으로 잇고, 완성 영상은 보관됩니다. |
 
-![쇼츠 만들기 창: 2024년 일기를 4개 장면 문장으로 구성한 결과와 AI 영상·자막 읽기 선택, 쇼츠 만들기·닫기 버튼](docs/images/02-shorts-story.jpg)
+![쇼츠 만들기 창: 2024년 일기를 4개 장면 문장으로 구성한 결과와 AI 영상·목소리 읽기 선택, 쇼츠 만들기·닫기 버튼](docs/images/02-shorts-story.jpg)
 
 ## 과거의 나에게 묻기
 
@@ -41,9 +41,12 @@
 
 | 질문 (시연 기록) | 결과 |
 |---|---|
-| 지은이랑 뭐 했어? | 2024년 은행나무길 산책·제주 이야기·캔커피, 2026년 발표 연습 영상통화 — 세 해에 걸친 연결 |
-| 엄마가 보내 준 거 있어? | 2025년 택배(귤·유자청), 2026년 감 |
-| 운동했어? | "선택한 세 해의 일기에서 이 질문에 답할 문장을 찾지 못했어요." + 찾아본 날짜 |
+| 엄마랑 무슨 얘기 했어? | 2024년 눈길 조심·갈비찜 약속, 2026년 갈비찜 약속 — 2년을 건너 같은 이야기 |
+| 지은이랑 뭐 했어? | 2024년 눈사람·분식집·도서관 약속 |
+| 엄마가 보내 준 거 있어? | 2025년 택배(김장 김치·손편지·털양말) |
+| 첫눈 왔어? | 2024년 첫눈 온 날의 문장 |
+
+세 해의 일기에 답할 문장이 없으면 "선택한 세 해의 일기에서 이 질문에 답할 문장을 찾지 못했어요."와 찾아본 날짜를 보여 줍니다.
 
 어떻게 지어내지 않게 했나:
 
@@ -109,8 +112,8 @@ python3 tools/build_site.py   # static/ → site/ (경로 변환 + mock-api.js �
 준비물은 Python 3.10 이상과 FFmpeg입니다. 외부 Python 패키지는 필요 없습니다.
 
 ```sh
-git clone https://github.com/kiwisoop/same-day-diary.git
-cd same-day-diary
+git clone https://github.com/kiwisoop/dear-past-me.git
+cd dear-past-me
 cp .env.example .env       # 학교 API 키를 편집기에서 직접 입력 (선택)
 python3 server.py
 ```
@@ -234,7 +237,7 @@ node test_frontend.cjs      # 임시 글 복구·충돌, 오늘의 질문·응�
 ## 폴더 구성
 
 ```
-same-day-diary/
+dear-past-me/
 ├─ index.html            # Pages 진입점 → site/ 로 이동
 ├─ server.py · storage.py · story_api.py · ask_api.py · image_api.py · video_api.py · video_export.py · narration.py
 ├─ static/               # 앱 화면 원본

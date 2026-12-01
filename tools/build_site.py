@@ -19,7 +19,7 @@ SITE = ROOT / 'site'
 
 BANNER = ('<div class="static-banner" role="note"><strong>온라인 시연판</strong> · 일기는 이 브라우저에만 저장돼요 · '
           'AI 이야기·그림·영상은 미리 만든 결과를 보여 줘요(토큰 사용 없음) · 전체 기능은 로컬 실행 · '
-          '<a href="https://github.com/kiwisoop/same-day-diary">프로젝트 설명</a></div>')
+          '<a href="https://github.com/kiwisoop/dear-past-me">프로젝트 설명</a></div>')
 BANNER_CSS = ('\n.static-banner { padding: 8px 16px; font-size: 13px; text-align: center; color: #fffdf6; background: var(--green); }\n'
               '.static-banner a { color: inherit; }\n')
 
@@ -66,17 +66,17 @@ def build():
     css = (STATIC / 'style.css').read_text(encoding='utf-8').replace("url('/assets/", "url('../assets/")
     (SITE / 'style.css').write_text(css + BANNER_CSS, encoding='utf-8')
     shutil.copyfile(STATIC / 'app.js', SITE / 'app.js')
-    demos = json.loads((ROOT / 'demo_diaries.json').read_text(encoding='utf-8'))
+    online = json.loads((ROOT / 'demo_diaries_online.json').read_text(encoding='utf-8'))
+    demos = online['diaries']
     (SITE / 'demo_diaries.json').write_text(json.dumps(demos, ensure_ascii=False, indent=1), encoding='utf-8')
-    # '과거의 나에게 묻기' demo: the sentence ids prepared for a few questions (ask_eval.json "demo"), no AI call online.
+    # '과거의 나에게 묻기' demo: sentence ids prepared for a few questions, no AI call online.
     numbered = ask_api.number_sentences([(d['date'], d['content']) for d in demos])
     sentences = {}
     for date_str, _, text in numbered.values():
         sentences.setdefault(date_str, []).append(text)
-    cases = [c for c in json.loads((ROOT / 'ask_eval.json').read_text(encoding='utf-8')) if c.get('demo')]
-    answers = {c['question']: c.get('demo_ids', c['answer']) for c in cases}
+    answers = online['answers']
     if any(i not in numbered for ids in answers.values() for i in ids):
-        raise SystemExit('ask_eval.json: 시연 답에 없는 문장 번호가 있습니다.')
+        raise SystemExit('demo_diaries_online.json: 시연 답에 없는 문장 번호가 있습니다.')
     (SITE / 'ask_demo.json').write_text(json.dumps({'sentences': sentences, 'answers': answers}, ensure_ascii=False, indent=1), encoding='utf-8')
     print('site/ 생성 완료:', ', '.join(sorted(p.name for p in SITE.iterdir())))
 

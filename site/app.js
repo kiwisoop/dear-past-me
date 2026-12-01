@@ -909,7 +909,7 @@ class DiaryApp {
       this.renderDiarySections();
       await this.loadDiarySections();
       
-      this.showInfoDialog('시연 기록을 불러왔어요', '2024·2025·2026년 11월 17일의 가상 일기예요. 직접 쓴 기록은 그대로 두었어요.');
+      this.showInfoDialog('시연 기록을 불러왔어요', `2024·2025·2026년 ${data.month}월 ${data.day}일의 가상 일기예요. 직접 쓴 기록은 그대로 두었어요.`);
     } catch (error) {
       alert('시연 데이터 로드 실패');
     } finally {

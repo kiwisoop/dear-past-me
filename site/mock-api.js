@@ -9,9 +9,9 @@
   const VIDEOS = 'static-videos';
   const OFFLINE = '온라인 시연판에서는 학교 AI를 호출하지 않아요(토큰 보호). 내 일기로 만들려면 로컬에서 실행해 주세요.';
   const MUSIC = {
-    default: 'bright',
+    default: 'calm',
     tracks: [
-      {id: 'bright', label: '경쾌한 어쿠스틱 (기본)', credit: 'Redwood Trail — Jason Shaw (audionautix.com), CC BY 3.0'},
+      {id: 'bright', label: '경쾌한 어쿠스틱', credit: 'Redwood Trail — Jason Shaw (audionautix.com), CC BY 3.0'},
       {id: 'warm', label: '따뜻한 어쿠스틱', credit: 'Warm Sunset — MusicLFiles, CC BY 4.0'},
       {id: 'calm', label: '잔잔한 기타', credit: 'Acoustic Meditation — Jason Shaw, CC BY 3.0 US'},
       {id: 'hopeful', label: '희망찬 우쿨렐레', credit: 'Ukulele Rising — Squire Tuck, CC BY 4.0'},
@@ -19,11 +19,11 @@
     ],
   };
   // 미리 렌더링한 예시 영상 (previews/)
-  const DAY_VIDEO = {date: '2024-11-17', url: MEDIA + 'previews/example-day.mp4', poster: MEDIA + 'previews/example-day-poster.png', seconds: 23.5,
-    music: ['Redwood Trail — Jason Shaw (audionautix.com), CC BY 3.0']};
-  const THREE_DATES = ['2024-11-17', '2025-11-17', '2026-11-17'];
-  const THREE_VIDEO = {url: MEDIA + 'previews/example-three-year.mp4', poster: MEDIA + 'previews/example-three-year-poster.png', seconds: 50.5,
-    music: ['Redwood Trail — Jason Shaw (audionautix.com), CC BY 3.0', 'Ukulele Rising — Squire Tuck, CC BY 4.0']};
+  const DAY_VIDEO = {date: '2024-12-01', url: MEDIA + 'previews/example-day.mp4', poster: MEDIA + 'previews/example-day-poster.png', seconds: 26.5,
+    music: ['Acoustic Meditation — Jason Shaw, CC BY 3.0 US']};
+  const THREE_DATES = ['2024-12-01', '2025-12-01', '2026-12-01'];
+  const THREE_VIDEO = {url: MEDIA + 'previews/example-three-year.mp4', poster: MEDIA + 'previews/example-three-year-poster.png', seconds: 53.5,
+    music: ['Acoustic Meditation — Jason Shaw, CC BY 3.0 US', 'Warm Sunset — MusicLFiles, CC BY 4.0']};
   // 예시 영상의 내레이션은 로컬에서 미리 만든 것. 시연판은 음성을 새로 만들지 않는다.
   const VOICE = 'AI 음성: Supertonic 3 (Supertone, OpenRAIL-M) · F1';
 
@@ -92,7 +92,7 @@
           image_content_hash: hash, is_demo: true, captions: d.captions || null, narration: d.narration || null, updated_at: now()});
       }
       write('static-start-year', 2024);
-      return json(200, {start_year: 2024, month: 11, day: 17});
+      return json(200, {start_year: 2024, month: 12, day: 1});
     }
     if (path === '/api/shorts/story') {
       const entry = entryFor(body.date);
@@ -115,16 +115,16 @@
       const item = body.items && body.items[0];
       const entry = item ? entryFor(item.date) : null;
       if (!entry || !entry.is_demo || item.date !== DAY_VIDEO.date)
-        return json(409, {error: '온라인 시연판에는 2024년 11월 17일 하루 쇼츠만 미리 만들어 두었어요. 영상 합성(FFmpeg)은 로컬 실행에서 동작해요.'});
+        return json(409, {error: '온라인 시연판에는 2024년 12월 1일 하루 쇼츠만 미리 만들어 두었어요. 영상 합성(FFmpeg)은 로컬 실행에서 동작해요.'});
       const videos = read(VIDEOS, []);
       videos.unshift({kind: 'day', sources: {[item.date]: entry.content_hash}, url: DAY_VIDEO.url, poster: DAY_VIDEO.poster, seconds: DAY_VIDEO.seconds, music: DAY_VIDEO.music, voice: VOICE, created_at: now()});
       write(VIDEOS, videos.slice(0, 20));
-      return json(200, {url: DAY_VIDEO.url, poster: DAY_VIDEO.poster, seconds: DAY_VIDEO.seconds, prerendered: true});
+      return json(200, {url: DAY_VIDEO.url, poster: DAY_VIDEO.poster, seconds: DAY_VIDEO.seconds, music: DAY_VIDEO.music, prerendered: true});
     }
     if (path === '/api/three-year-video') {
       const items = body.items || [];
       const ok = items.length === 3 && items.every((it, i) => it.date === THREE_DATES[i] && entryFor(it.date).is_demo && entryFor(it.date).content_hash === it.content_hash);
-      if (!ok) return json(409, {error: '온라인 시연판에는 시연 기록(11월 17일)의 3년 쇼츠만 미리 만들어 두었어요.'});
+      if (!ok) return json(409, {error: '온라인 시연판에는 시연 기록(12월 1일)의 3년 쇼츠만 미리 만들어 두었어요.'});
       const videos = read(VIDEOS, []);
       videos.unshift({kind: 'three-year', sources: Object.fromEntries(items.map(it => [it.date, it.content_hash])), url: THREE_VIDEO.url, poster: THREE_VIDEO.poster,
         seconds: THREE_VIDEO.seconds, music: THREE_VIDEO.music, voice: VOICE, created_at: now()});
@@ -144,7 +144,7 @@
       const items = Array.isArray(body.items) ? body.items : [];
       const allDemo = items.length && items.every(it => { const e = entryFor(it.date); return e.is_demo && e.content_hash === it.content_hash && demo.sentences[it.date]; });
       const ids = allDemo ? demo.answers[question] : undefined;
-      if (!ids) return json(409, {error: '온라인 시연판에서는 시연 기록(11월 17일)의 시연 질문만 답할 수 있어요: ' + Object.keys(demo.answers).join(' / ') + ' 다른 질문은 로컬 실행에서 학교 AI로 찾아요.'});
+      if (!ids) return json(409, {error: '온라인 시연판에서는 시연 기록(12월 1일)의 시연 질문만 답할 수 있어요: ' + Object.keys(demo.answers).join(' / ') + ' 다른 질문은 로컬 실행에서 학교 AI로 찾아요.'});
       const searched = items.map(it => it.date).sort();
       const sentences = Object.fromEntries(searched.map(d => [d, demo.sentences[d]]));
       const quotes = ids.filter(id => searched.includes(id.split('#')[0])).map(id => {
