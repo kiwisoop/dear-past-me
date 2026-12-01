@@ -8,9 +8,12 @@ python3 tools/build_site.py
 """
 import json
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import ask_api  # noqa: E402  (same sentence numbering as the server)
 STATIC = ROOT / 'static'
 SITE = ROOT / 'site'
 
@@ -62,6 +65,16 @@ def build():
     shutil.copyfile(STATIC / 'app.js', SITE / 'app.js')
     demos = json.loads((ROOT / 'demo_diaries.json').read_text(encoding='utf-8'))
     (SITE / 'demo_diaries.json').write_text(json.dumps(demos, ensure_ascii=False, indent=1), encoding='utf-8')
+    # '과거의 나에게 묻기' demo: the sentence ids prepared for a few questions (ask_eval.json "demo"), no AI call online.
+    numbered = ask_api.number_sentences([(d['date'], d['content']) for d in demos])
+    sentences = {}
+    for date_str, _, text in numbered.values():
+        sentences.setdefault(date_str, []).append(text)
+    cases = [c for c in json.loads((ROOT / 'ask_eval.json').read_text(encoding='utf-8')) if c.get('demo')]
+    answers = {c['question']: c.get('demo_ids', c['answer']) for c in cases}
+    if any(i not in numbered for ids in answers.values() for i in ids):
+        raise SystemExit('ask_eval.json: 시연 답에 없는 문장 번호가 있습니다.')
+    (SITE / 'ask_demo.json').write_text(json.dumps({'sentences': sentences, 'answers': answers}, ensure_ascii=False, indent=1), encoding='utf-8')
     print('site/ 생성 완료:', ', '.join(sorted(p.name for p in SITE.iterdir())))
 
 

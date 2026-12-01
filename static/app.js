@@ -121,6 +121,7 @@ class DiaryApp {
       this.setupMusic(data.music);
       this.setupNarration(data.narration);
       this.videoInfo = data.video_api || null;
+      this.setupAskExamples(data.ask_examples);
       this.updateStartYearSelect();
     } catch (error) {
       console.error('Settings load error:', error);
@@ -168,6 +169,8 @@ class DiaryApp {
     const threeYear = document.getElementById('three-year-video');
     if (threeYear) threeYear.addEventListener('click', () => this.makeThreeYearVideo());
     document.getElementById('past-banner-read').addEventListener('click', () => this.readPastEntry());
+    const askForm = document.getElementById('ask-form');
+    if (askForm) askForm.addEventListener('submit', event => { event.preventDefault(); this.askPast(); });
     const savedShorts = document.getElementById('btn-saved-shorts');
     if (savedShorts) savedShorts.addEventListener('click', () => this.showSavedVideos());
     document.getElementById('close-videos').addEventListener('click', () => document.getElementById('dialog-videos').close());
@@ -401,7 +404,110 @@ class DiaryApp {
     section.querySelector('textarea').focus({preventScroll: true});
   }
 
+  // '과거의 나에게 묻기': the model only picks sentence numbers; what is shown is always the diary's own sentence.
+  setupAskExamples(examples) {
+    const box = document.getElementById('ask-examples');
+    if (!box || !Array.isArray(examples) || !examples.length) return;
+    box.replaceChildren(...examples.filter(q => typeof q === 'string').map(question => {
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'ask-example'; chip.textContent = question;
+      chip.addEventListener('click', () => { document.getElementById('ask-question').value = question; this.askPast(); });
+      return chip;
+    }));
+    box.hidden = false;
+  }
+
+  clearAsk() {
+    const results = document.getElementById('ask-results');
+    if (!results) return;
+    results.replaceChildren();
+    document.getElementById('ask-status').textContent = '';
+  }
+
+  koreanDate(dateString) {
+    const [y, m, d] = dateString.split('-').map(Number);
+    return `${y}년 ${m}월 ${d}일`;
+  }
+
+  async askPast() {
+    if (this.requestInProgress) return;
+    const input = document.getElementById('ask-question');
+    const status = document.getElementById('ask-status');
+    const question = input.value.split(/\s+/).filter(Boolean).join(' ');
+    this.clearAsk();
+    if (!question) { status.textContent = '물어볼 질문을 적어 주세요.'; return; }
+    const years = Array.from({length: 3}, (_, i) => this.startYear + i);
+    if (years.some(year => this.dirtyFlags[year])) {
+      this.showInfoDialog('먼저 일기를 저장해 주세요', '고친 내용을 저장한 다음 물어봐 주세요. 저장된 일기에서만 찾아요.'); return;
+    }
+    const entries = years.map(year => this.entries[year]).filter(entry => entry && entry.content && entry.content_hash);
+    if (!entries.length) { status.textContent = '이 날짜에는 저장된 일기가 아직 없어요.'; return; }
+    const items = entries.map(entry => ({date: entry.date, content_hash: entry.content_hash}));
+    const post = body => fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question, items, ...body})});
+    const button = document.getElementById('ask-submit');
+    this.requestInProgress = true; button.disabled = true;
+    try {
+      status.textContent = '일기에서 찾아보고 있어요…';
+      let response = await post({check_only: true});
+      let data = await response.json();
+      if (!response.ok) throw new Error(data.error || '질문을 처리하지 못했어요.');
+      if (!Array.isArray(data.quotes)) {
+        if (!confirm(`질문과 이 날짜의 일기 ${entries.length}편이 학교 AI로 전송돼요. AI는 문장 번호만 고르고, 화면에는 일기 원문만 나와요. 크레딧이 조금 사용돼요. 계속할까요?`)) {
+          status.textContent = ''; return;
+        }
+        response = await post({consent: true});
+        data = await response.json();
+        if (!response.ok) throw new Error(data.error || '질문을 처리하지 못했어요.');
+      }
+      this.showAskAnswer(data);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      this.requestInProgress = false; button.disabled = false;
+    }
+  }
+
+  showAskAnswer(data) {
+    const status = document.getElementById('ask-status');
+    const results = document.getElementById('ask-results');
+    const searched = (data.searched || []).map(d => this.koreanDate(d)).join(', ');
+    const usage = data.demo ? '온라인 시연판이라 미리 준비한 결과예요(AI 호출 없음).' : data.cached ? '저장해 둔 결과라 AI를 부르지 않았어요.' : (typeof data.credits_charged === 'number' ? `${data.credits_charged}크레딧 사용` : '');
+    if (!data.quotes.length) {
+      // Never "you didn't write about it": the model may simply have missed it.
+      status.textContent = `선택한 세 해의 일기에서 이 질문에 답할 문장을 찾지 못했어요. 찾아본 일기: ${searched}${usage ? ' · ' + usage : ''}`;
+      return;
+    }
+    status.textContent = `일기에서 ${data.quotes.length}개 문장을 찾았어요. 찾아본 일기: ${searched}${usage ? ' · ' + usage : ''}`;
+    for (const quote of data.quotes) {
+      const item = document.createElement('li');
+      item.className = 'ask-quote';
+      const when = document.createElement('p'); when.className = 'ask-date'; when.textContent = this.koreanDate(quote.date);
+      const text = document.createElement('blockquote'); text.textContent = quote.text;
+      const context = document.createElement('details');
+      const summary = document.createElement('summary'); summary.textContent = '앞뒤 문장 보기';
+      context.append(summary);
+      const all = (data.sentences && data.sentences[quote.date]) || [];
+      for (const offset of [-1, 0, 1]) {
+        const line = all[quote.index - 1 + offset];
+        if (typeof line !== 'string') continue;
+        const p = document.createElement(offset === 0 ? 'mark' : 'p');
+        p.textContent = line; p.className = 'ask-context-line';
+        context.append(p);
+      }
+      const go = document.createElement('button');
+      go.type = 'button'; go.className = 'ask-go'; go.textContent = '이 일기 전체 보기';
+      go.addEventListener('click', () => {
+        const section = document.querySelector(`.diary-section[data-year="${quote.date.slice(0, 4)}"]`);
+        if (section) section.scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
+      context.append(go);
+      item.append(when, text, context);
+      results.appendChild(item);
+    }
+  }
+
   renderDiarySections() {
+    this.clearAsk();
     const container = document.getElementById('diary-sections');
     container.innerHTML = '';
     this.entries = {};

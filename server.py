@@ -14,6 +14,7 @@ from urllib.parse import urlsplit, parse_qs
 from storage import Database, KST
 import image_api
 import story_api
+import ask_api
 import narration
 import video_api
 import video_export
@@ -23,11 +24,13 @@ ROOT = Path(__file__).resolve().parent
 IMAGE_LOCK = threading.Lock()
 VIDEO_LOCK = threading.Lock()
 STORY_LOCK = threading.Lock()
+ASK_LOCK = threading.Lock()
 CLIP_LOCK = threading.Lock()
 CLIP_PATTERN = re.compile(r'[0-9a-f]{32}\.mp4')
 CLIP_WAIT = 150  # seconds one request keeps checking a clip job before answering "still processing"
 CLIP_POLL = 10
 STORY_VERSION = 2  # 2: one set of lines, shown and read aloud as-is
+ASK_VERSION = 1  # bump when the ask prompt changes, so old answers are not reused
 MEDIA_PATTERN = re.compile(r'/media/[0-9a-f]{32}\.(png|jpg|webp)')
 FILES = {
     '/assets/MaruBuri-Regular.woff2': ('assets/MaruBuri-Regular.woff2', 'font/woff2'),
@@ -132,6 +135,52 @@ def prepare_story(db, data):
         return 200, {**story, 'cached': False}
     finally:
         STORY_LOCK.release()
+
+
+def ask_answer(numbered, ids, cached, credits):
+    sentences = {}
+    for date_str, index, text in numbered.values():
+        sentences.setdefault(date_str, []).append(text)
+    return {'quotes': ask_api.quotes_for(ids, numbered), 'searched': sorted(sentences), 'sentences': sentences,
+            'cached': cached, 'credits_charged': credits}
+
+
+def ask_past(db, data):
+    """'과거의 나에게 묻기': the model picks sentence numbers; the page only ever gets the original sentences back."""
+    question = ask_api.validate_question(data.get('question'))
+    items = data.get('items')
+    if not isinstance(items, list) or not 1 <= len(items) <= 3 or any(not isinstance(i, dict) for i in items):
+        raise ValueError('찾아볼 일기를 확인해 주세요.')
+    entries = [db.get_diary(item.get('date')) for item in items]
+    dates = [e['date'] for e in entries]
+    if len(set(dates)) != len(dates) or len({d[5:] for d in dates}) != 1:
+        raise ValueError('같은 날짜의 세 해 일기에서만 찾아볼 수 있어요.')
+    if any(not e['content'] or e['content_hash'] != item.get('content_hash') for e, item in zip(entries, items)):
+        return 409, {'error': '일기가 바뀌었어요. 저장된 최신 일기를 확인해 주세요.'}
+    numbered = ask_api.number_sentences([(e['date'], e['content']) for e in entries])
+    sources = '|'.join(sorted(f"{e['date']}:{e['content_hash']}" for e in entries))
+    key = 'ask:' + hashlib.sha256(f'{ASK_VERSION}\n{question}\n{sources}'.encode()).hexdigest()
+    try:
+        cached = json.loads(db.get_setting(key, 'null'))
+        ids = ask_api.validate_ids(cached, numbered) if cached is not None else None
+    except (ValueError, TypeError):
+        ids = None
+    if ids is not None:
+        return 200, ask_answer(numbered, ids, True, 0)
+    if data.get('check_only') is True:
+        return 200, {'cached': False}
+    if data.get('consent') is not True:
+        raise ValueError('질문과 일기를 학교 AI에 보내는 안내를 확인해 주세요.')
+    if not ASK_LOCK.acquire(blocking=False):
+        return 409, {'error': '다른 질문을 찾아보고 있어요. 잠시 기다려 주세요.'}
+    try:
+        result = ask_api.ask(question, [(e['date'], e['content']) for e in entries])
+        if any(db.get_diary(e['date'])['content_hash'] != e['content_hash'] for e in entries):
+            return 409, {'error': '찾는 동안 일기가 바뀌어 결과를 보여 주지 않았어요.'}
+        db.set_setting(key, json.dumps({'ids': result['ids']}))
+        return 200, ask_answer(numbered, result['ids'], False, result.get('credits_charged'))
+    finally:
+        ASK_LOCK.release()
 
 
 def scene_key(entry, caption):
@@ -605,7 +654,7 @@ class DiaryHandler(BaseHTTPRequestHandler):
                 return
             routes = {('GET', '/api/settings'), ('POST', '/api/settings'),
                       ('GET', '/api/diary'), ('POST', '/api/diary'),
-                      ('DELETE', '/api/diary'), ('POST', '/api/demo'), ('POST', '/api/image'), ('GET', '/api/memories'), ('POST', '/api/video'), ('POST', '/api/shorts'), ('POST', '/api/shorts/story'), ('POST', '/api/shorts/scene'), ('POST', '/api/shorts/clip'), ('POST', '/api/three-year-video'), ('GET', '/api/videos')}
+                      ('DELETE', '/api/diary'), ('POST', '/api/demo'), ('POST', '/api/image'), ('GET', '/api/memories'), ('POST', '/api/video'), ('POST', '/api/shorts'), ('POST', '/api/shorts/story'), ('POST', '/api/ask'), ('POST', '/api/shorts/scene'), ('POST', '/api/shorts/clip'), ('POST', '/api/three-year-video'), ('GET', '/api/videos')}
             if (self.command, path) not in routes:
                 self.reply(404, {'error': '페이지를 찾을 수 없어요.'})
                 return
@@ -640,6 +689,10 @@ class DiaryHandler(BaseHTTPRequestHandler):
                 return
             elif path == '/api/three-year-video':
                 status, result = create_three_year_video(db, data)
+                self.reply(status, result)
+                return
+            elif path == '/api/ask':
+                status, result = ask_past(db, data)
                 self.reply(status, result)
                 return
             elif path == '/api/shorts/story':

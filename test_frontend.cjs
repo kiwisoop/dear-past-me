@@ -285,3 +285,46 @@ function v2Checks() {
     console.log('읽어 줄 문장(~구나) 검사 통과');
   });
 }
+
+// '과거의 나에게 묻기': quotes are shown as text, in the order the server sends (oldest first); no answer never claims "you didn't write it".
+// Runs after every other check has finished, since it swaps the shared document and fetch stubs.
+process.once('beforeExit', () => (async () => {
+  const el = id => ({id, value: '', textContent: '', disabled: false, hidden: true, children: [],
+    replaceChildren(...c) { this.children = c; }, appendChild(c) { this.children.push(c); }, addEventListener() {}});
+  const elements = Object.fromEntries(['ask-question', 'ask-status', 'ask-results', 'ask-submit'].map(id => [id, el(id)]));
+  const node = tag => ({tag, textContent: '', className: '', children: [], append(...c) { this.children.push(...c); }, addEventListener() {}});
+  context.document = {getElementById: id => elements[id], createElement: node, querySelector: () => null};
+  const asker = Object.create(context.DiaryApp.prototype);
+  Object.assign(asker, {startYear: 2024, dirtyFlags: {}, requestInProgress: false,
+    entries: {2024: {date: '2024-11-17', content: '가.', content_hash: 'a'}, 2025: {date: '2025-11-17', content: '나.', content_hash: 'b'}, 2026: {date: '2026-11-17', content: '', content_hash: null}}});
+  const calls = [];
+  let reply = {quotes: [{id: '2024-11-17#1', date: '2024-11-17', index: 1, text: '<b>원문</b> 그대로.'}], searched: ['2024-11-17', '2025-11-17'],
+    sentences: {'2024-11-17': ['<b>원문</b> 그대로.', '다음 문장.']}, cached: true, credits_charged: 0};
+  context.fetch = async (url, options) => { calls.push(JSON.parse(options.body)); return {ok: true, json: async () => reply}; };
+  elements['ask-question'].value = '  지은이랑   뭐 했어? ';
+  confirmCalls = 0;
+  context.confirm = () => { confirmCalls++; return false; };
+  await asker.askPast();
+  assert.deepEqual(calls[0], {question: '지은이랑 뭐 했어?', items: [{date: '2024-11-17', content_hash: 'a'}, {date: '2025-11-17', content_hash: 'b'}], check_only: true}, '빈 해는 빼고 저장된 일기만');
+  assert.equal(calls.length, 1, '저장해 둔 결과는 AI를 다시 부르지 않음');
+  assert.equal(confirmCalls, 0);
+  const quote = elements['ask-results'].children[0];
+  assert.equal(quote.children[1].textContent, '<b>원문</b> 그대로.', '원문을 글자 그대로, HTML로 해석하지 않음');
+  assert.match(elements['ask-status'].textContent, /1개 문장을 찾았어요.*2024년 11월 17일, 2025년 11월 17일/);
+  reply = {quotes: [], searched: ['2024-11-17', '2025-11-17'], sentences: {}, cached: true, credits_charged: 0};
+  await asker.askPast();
+  assert.match(elements['ask-status'].textContent, /^선택한 세 해의 일기에서 이 질문에 답할 문장을 찾지 못했어요\. 찾아본 일기: 2024년 11월 17일, 2025년 11월 17일/);
+  assert.doesNotMatch(elements['ask-status'].textContent, /적지 않았/);
+  assert.equal(elements['ask-results'].children.length, 0);
+  reply = {cached: false};
+  calls.length = 0;
+  await asker.askPast();
+  assert.equal(confirmCalls, 1, '새로 물을 때는 전송·크레딧 확인');
+  assert.equal(calls.length, 1, '확인을 취소하면 AI를 부르지 않음');
+  asker.dirtyFlags = {2025: true};
+  let warned = '';
+  asker.showInfoDialog = title => { warned = title; };
+  await asker.askPast();
+  assert.match(warned, /먼저 일기를 저장/);
+  console.log('과거의 나에게 묻기(원문 표시·보류 문구·확인 창) 검사 통과');
+})().catch(error => { console.error(error); process.exitCode = 1; }));

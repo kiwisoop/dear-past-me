@@ -81,6 +81,18 @@
           <button aria-label="다음 날" id="btn-next-day" class="btn-day-nav">›</button>
         </div>
 
+        <section class="ask-past" aria-labelledby="ask-title">
+          <h2 id="ask-title" class="ask-title">과거의 나에게 묻기</h2>
+          <form id="ask-form" class="ask-form">
+            <input id="ask-question" class="ask-input" type="text" maxlength="100" autocomplete="off" placeholder="예: 지은이랑 뭐 했어?" aria-label="과거의 나에게 물을 질문">
+            <button id="ask-submit" class="btn-save ask-submit" type="submit">묻기</button>
+          </form>
+          <p class="demo-label ask-hint">AI는 답을 쓰지 않아요. 이 날짜 세 해의 일기에서 답이 되는 문장을 골라 원문 그대로 보여 줘요.</p>
+          <div id="ask-examples" class="ask-examples" hidden></div>
+          <p id="ask-status" class="ask-status" role="status" aria-live="polite"></p>
+          <ol id="ask-results" class="ask-results"></ol>
+        </section>
+
         <div id="diary-sections" class="diary-sections">
         </div>
       </main>

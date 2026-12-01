@@ -188,5 +188,27 @@ a:focus-visible, video:focus-visible { outline:2px solid var(--green); outline-o
 @media (max-width: 900px) { .demo-cards { grid-template-columns:1fr; } }
 @media (max-width: 640px) { .demo-movies { grid-template-columns:minmax(0,340px); } }
 
+/* 과거의 나에게 묻기 */
+.ask-past { margin: 18px auto 6px; max-width: 46em; padding: 16px 18px; border: 1px solid #dfcebb; border-radius: 8px; }
+.ask-title { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+.ask-form { display: flex; gap: 10px; }
+.ask-input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; font: inherit; color: var(--ink); background: transparent; border: 1px solid #bea58e; border-radius: 4px; }
+.ask-input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.ask-submit { flex: 0 0 96px; height: 38px; }
+.ask-hint { margin: 8px 0 0; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ask-example { padding: 4px 12px; font-size: 13px; background: transparent; border: 1px solid #bca18c; border-radius: 999px; }
+.ask-status { margin: 12px 0 0; font-size: 14px; }
+.ask-status:empty { display: none; }
+.ask-results { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ask-quote { padding: 10px 14px; border-left: 3px solid var(--green); background: rgba(255,255,255,.45); }
+.ask-date { margin: 0; font-size: 13px; color: var(--muted); }
+.ask-quote blockquote { margin: 4px 0 6px; font-size: 16px; }
+.ask-quote summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+.ask-context-line { display: block; margin: 4px 0; font-size: 14px; color: var(--muted); }
+mark.ask-context-line { color: var(--ink); background: #f1e2b8; padding: 0 2px; }
+.ask-go { margin-top: 6px; padding: 0; font-size: 13px; background: none; border: 0; text-decoration: underline; }
+@media (max-width: 720px) { .ask-past { margin: 14px 0 4px; padding: 14px; } .ask-submit { flex-basis: 72px; } }
+
 .static-banner { padding: 8px 16px; font-size: 13px; text-align: center; color: #fffdf6; background: var(--green); }
 .static-banner a { color: inherit; }

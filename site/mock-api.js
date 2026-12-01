@@ -51,6 +51,8 @@
     return {...saved, image_stale: !!saved.image_path && saved.image_content_hash !== saved.content_hash};
   }
   // Korean time, like the local server, so '만듦' times on saved shorts match the clock.
+  let askData = null;
+  const askDemo = async () => askData || (askData = await (await realFetch('ask_demo.json')).json());
   const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().replace('Z', '+09:00');
 
   async function handle(method, url, body) {
@@ -62,7 +64,8 @@
         write('static-start-year', year);
         return json(200, {start_year: year});
       }
-      return json(200, {start_year: read('static-start-year', 2024), image_api: {configured: false}, music: MUSIC, static_demo: true});
+      return json(200, {start_year: read('static-start-year', 2024), image_api: {configured: false}, music: MUSIC, static_demo: true,
+        ask_examples: Object.keys((await askDemo()).answers)});
     }
     if (path === '/api/diary') {
       const date = method === 'POST' ? body && body.date : url.searchParams.get('date');
@@ -133,6 +136,21 @@
       const videos = read(VIDEOS, []).filter(v => v.sources && date in v.sources)
         .map(v => ({...v, stale: Object.entries(v.sources).some(([d, h]) => entryFor(d).content_hash !== h)}));
       return json(200, {videos});
+    }
+    if (path === '/api/ask') {
+      // 시연 기록의 시연 질문만, 미리 고른 문장 번호로 답한다(ask_demo.json). AI는 부르지 않는다.
+      const demo = await askDemo();
+      const question = typeof body.question === 'string' ? body.question.split(/\s+/).filter(Boolean).join(' ') : '';
+      const items = Array.isArray(body.items) ? body.items : [];
+      const allDemo = items.length && items.every(it => { const e = entryFor(it.date); return e.is_demo && e.content_hash === it.content_hash && demo.sentences[it.date]; });
+      const ids = allDemo ? demo.answers[question] : undefined;
+      if (!ids) return json(409, {error: '온라인 시연판에서는 시연 기록(11월 17일)의 시연 질문만 답할 수 있어요: ' + Object.keys(demo.answers).join(' / ') + ' 다른 질문은 로컬 실행에서 학교 AI로 찾아요.'});
+      const searched = items.map(it => it.date).sort();
+      const sentences = Object.fromEntries(searched.map(d => [d, demo.sentences[d]]));
+      const quotes = ids.filter(id => searched.includes(id.split('#')[0])).map(id => {
+        const [date, n] = id.split('#'); return {id, date, index: Number(n), text: demo.sentences[date][Number(n) - 1]};
+      }).sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index);
+      return json(200, {quotes, searched, sentences, cached: true, credits_charged: 0, demo: true});
     }
     if (path === '/api/image') return json(409, {error: OFFLINE});
     return json(404, {error: '없는 기능이에요.'});
