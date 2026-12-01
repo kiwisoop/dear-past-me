@@ -31,6 +31,9 @@ PAGES = {
         ('<script src="/app.js"></script>', '<script src="mock-api.js"></script>\n  <script src="app.js"></script>'),
         ('href="/demo/shorts"', 'href="shorts.html"'),
         ('<body>', '<body>\n  ' + BANNER),
+        ('src="/assets/', 'src="../assets/'),
+        ('/demo/shorts.mp4', '../previews/example-day.mp4'),
+        ('/demo/shorts-poster.png', '../previews/example-day-poster.png'),
     ],
     'long-diary-demo.html': [
         ('href="/"', 'href="index.html"'),

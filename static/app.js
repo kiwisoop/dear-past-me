@@ -193,6 +193,8 @@ class DiaryApp {
     document.getElementById('btn-prev-day').addEventListener('click', () => this.previousDay());
     document.getElementById('btn-next-day').addEventListener('click', () => this.nextDay());
     document.getElementById('btn-today').addEventListener('click', () => this.goToday());
+    const mobileDate = document.getElementById('mobile-date');
+    if (mobileDate && mobileDate.addEventListener) mobileDate.addEventListener('change', event => this.goToDate(event.target.value));
     document.getElementById('btn-load-demo').addEventListener('click', () => this.loadDemoData());
     document.getElementById('select-start-year').addEventListener('change', (e) => this.changeStartYear(e));
     document.getElementById('btn-close-image').addEventListener('click', () => this.closeImageDialog());
@@ -337,7 +339,24 @@ class DiaryApp {
     this.loadDiarySections();
   }
 
+  // Phones hide the calendar, so a date field jumps straight to any day.
+  goToDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+    if (!match || this.requestInProgress) return this.updateDateDisplay();
+    if (this.hasPendingChanges() && !confirm('저장하지 않은 내용이 있어요. 그래도 계속할까요?')) return this.updateDateDisplay();
+    const [y, m, d] = match.slice(1).map(Number);
+    if (new Date(y, m - 1, d).getMonth() !== m - 1) return this.updateDateDisplay();
+    this.selectedYear = y;
+    this.selectedMonth = m - 1;
+    this.selectedDate = d;
+    this.renderCalendar();
+    this.updateDateDisplay();
+    this.loadDiarySections();
+  }
+
   updateDateDisplay() {
+    const mobileDate = document.getElementById('mobile-date');
+    if (mobileDate) mobileDate.value = `${String(this.selectedYear).padStart(4, '0')}-${String(this.selectedMonth + 1).padStart(2, '0')}-${String(this.selectedDate).padStart(2, '0')}`;
     const monthNames = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
     const dateStr = `${monthNames[this.selectedMonth]} ${this.selectedDate}일`;
     document.getElementById('display-date').textContent = dateStr;
@@ -1247,3 +1266,93 @@ class DiaryApp {
 }
 
 const app = new DiaryApp();
+
+// First visit: intro screen → usage guide → diary. Later visits open the diary directly ("사용 설명" reopens the guide, ?intro shows the intro again).
+(() => {
+  if (typeof document === 'undefined') return;
+  const intro = document.getElementById('intro');
+  const dialog = document.getElementById('dialog-guide');
+  if (!intro || !dialog || typeof document.querySelectorAll !== 'function') return;
+  const KEY = 'sdd-intro-seen';
+  const steps = Array.from(dialog.querySelectorAll('.guide-step'));
+  const dots = Array.from(dialog.querySelectorAll('.guide-dot'));
+  const prev = document.getElementById('guide-prev');
+  const next = document.getElementById('guide-next');
+  const count = document.getElementById('guide-count');
+  let step = 0;
+  let fromIntro = false;
+  const remember = () => { try { localStorage.setItem(KEY, '1'); } catch (error) { /* private mode: show again next time */ } };
+  const show = index => {
+    step = Math.max(0, Math.min(steps.length - 1, index));
+    steps.forEach((item, i) => { item.hidden = i !== step; });
+    dots.forEach((dot, i) => dot.classList.toggle('is-active', i === step));
+    if (count) count.textContent = `${step + 1} / ${steps.length}`;
+    if (prev) prev.disabled = step === 0;
+    if (next) next.textContent = step === steps.length - 1 ? (fromIntro ? '다이어리 시작하기' : '닫기') : '다음';
+  };
+  const enterDiary = () => {
+    remember();
+    intro.querySelectorAll('video').forEach(video => video.pause());
+    intro.hidden = true;
+    document.body.classList.remove('intro-open');
+    if (dialog.open) dialog.close();
+    const date = document.getElementById('display-date');
+    if (date && date.scrollIntoView) window.scrollTo(0, 0);
+  };
+  const openGuide = fromIntroScreen => {
+    fromIntro = fromIntroScreen;
+    show(0);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    if (next && next.focus) next.focus();
+  };
+  let seen = false;
+  try { seen = localStorage.getItem(KEY) === '1'; } catch (error) { seen = false; }
+  if (!seen || new URLSearchParams(location.search).has('intro')) {
+    intro.hidden = false;
+    document.body.classList.add('intro-open');
+  }
+  intro.querySelectorAll('[data-intro]').forEach(button => button.addEventListener('click', () =>
+    (button.dataset.intro === 'guide' ? openGuide(true) : enterDiary())));
+  // Sections fade in as they scroll into view (shown at once without IntersectionObserver or with reduced motion).
+  const revealing = Array.from(intro.querySelectorAll('.reveal'));
+  if (typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+    }), {threshold: 0.15, rootMargin: '0px 0px -40px 0px'});
+    revealing.forEach((item, i) => { item.style.transitionDelay = `${(i % 3) * 90}ms`; observer.observe(item); });
+  } else {
+    revealing.forEach(item => item.classList.add('is-visible'));
+  }
+  // The example shorts plays (muted, as browsers require) while it is on screen and pauses when scrolled away.
+  const demoVideo = intro.querySelector('.intro-media video');
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (demoVideo && typeof IntersectionObserver === 'function' && !reduceMotion) {
+    new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting && !intro.hidden) {
+        const playing = demoVideo.play();
+        if (playing && playing.catch) playing.catch(() => {});
+      } else {
+        demoVideo.pause();
+      }
+    }), {threshold: 0.5}).observe(demoVideo);
+  }
+  // The diary's header bar also shrinks into a small notch-like island while scrolling down.
+  const appHeader = document.querySelector('.app-header');
+  if (appHeader) {
+    const onHeaderScroll = () => appHeader.classList.toggle('is-compact', window.scrollY > 60);
+    window.addEventListener('scroll', onHeaderScroll, {passive: true});
+    onHeaderScroll();
+  }
+  // The floating nav shrinks into a smaller island once the page is scrolled.
+  const nav = intro.querySelector('.intro-nav');
+  if (nav) {
+    const onScroll = () => nav.classList.toggle('is-compact', window.scrollY > 80);
+    window.addEventListener('scroll', onScroll, {passive: true});
+    onScroll();
+  }
+  document.getElementById('btn-guide').addEventListener('click', () => openGuide(false));
+  document.getElementById('guide-close').addEventListener('click', () => (fromIntro ? enterDiary() : dialog.close()));
+  if (prev) prev.addEventListener('click', () => show(step - 1));
+  if (next) next.addEventListener('click', () => (step < steps.length - 1 ? show(step + 1) : (fromIntro ? enterDiary() : dialog.close())));
+  dialog.addEventListener('close', () => { if (fromIntro && !intro.hidden) enterDiary(); });
+})();

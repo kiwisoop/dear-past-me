@@ -438,12 +438,31 @@ REVEAL_SECONDS = 0.4
 CAPTION_BOTTOM = 1010  # Keeps captions above the Shorts/Reels buttons at the bottom of the screen.
 
 
+MAX_STRETCH = 2.0
+
+
+def clip_seconds(clip):
+    """Length of a video file in seconds, or None when it cannot be read."""
+    try:
+        out = subprocess.run([FFPROBE, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(clip)],
+                             capture_output=True, text=True, timeout=20, check=True).stdout
+        value = float(out.strip())
+        return value if value > 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError, TypeError):
+        return None
+
+
 def _create_shorts_scene(image_path, date_str, caption, output_video, font_path, temp_dir, scene_index=0, seconds=None, clip=None):
     date_text = datetime.strptime(date_str, '%Y-%m-%d').strftime('%Y.%m.%d')
     seconds = scene_duration(caption) if seconds is None else seconds
     if clip:
-        # AI video clip of the scene picture; when the scene is longer, its last frame holds until the end.
+        # AI video clip of the scene picture. When the scene is longer than the clip, the clip plays slower
+        # (up to MAX_STRETCH, with blended in-between frames) so the motion keeps going instead of freezing;
+        # only what is still left after that holds the last frame.
         source = ['-i', str(clip)]
+        length = clip_seconds(clip)
+        stretch = min(MAX_STRETCH, seconds / length) if length and seconds > length else 1
+        slow = f',setpts={stretch:.4f}*PTS,framerate=fps=24' if stretch > 1 else ''
         hold = f',tpad=stop_mode=clone:stop_duration={seconds}'
     else:
         source = ['-loop', '1', '-framerate', '24', '-i', str(image_path)]
@@ -453,7 +472,7 @@ def _create_shorts_scene(image_path, date_str, caption, output_video, font_path,
     line_height = round(fontsize * 1.45)
     box_top = CAPTION_BOTTOM - len(lines) * line_height - 48
     filters = [
-        'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=24' + hold,
+        'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1' + (slow if clip else '') + ',fps=24' + hold,
         'drawbox=x=0:y=0:w=iw:h=ih:color=black@0.20:t=fill',
         f'drawbox=x=30:y={box_top}:w=660:h={CAPTION_BOTTOM - box_top}:color=black@0.38:t=fill',
         f"drawtext=fontfile='{font_path}':text='{date_text}':fontsize=23:fontcolor=white:x=48:y=90:shadowcolor=black@0.6:shadowx=1:shadowy=2",

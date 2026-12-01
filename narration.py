@@ -11,8 +11,8 @@ import wave
 from pathlib import Path
 
 VOICE = 'F1'
-SPEED = 1.0
-STEPS = 10
+SPEED = 0.9  # a little slower and more steps: softer, more natural reading (chosen by listening)
+STEPS = 32
 CREDIT = 'AI 음성: Supertonic 3 (Supertone, OpenRAIL-M) · F1'
 HERE = Path(__file__).resolve().parent
 WORKER = HERE / 'tts_worker.py'

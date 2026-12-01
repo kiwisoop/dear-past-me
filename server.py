@@ -35,6 +35,8 @@ MEDIA_PATTERN = re.compile(r'/media/[0-9a-f]{32}\.(png|jpg|webp)')
 FILES = {
     '/assets/MaruBuri-Regular.woff2': ('assets/MaruBuri-Regular.woff2', 'font/woff2'),
     '/assets/MaruBuri-SemiBold.woff2': ('assets/MaruBuri-SemiBold.woff2', 'font/woff2'),
+    '/assets/Hurricane-Regular.ttf': ('assets/Hurricane-Regular.ttf', 'font/ttf'),
+    '/assets/NanumPenScript-Regular.ttf': ('assets/NanumPenScript-Regular.ttf', 'font/ttf'),
     '/': ('static/index.html', 'text/html; charset=utf-8'),
     '/style.css': ('static/style.css', 'text/css; charset=utf-8'),
     '/app.js': ('static/app.js', 'application/javascript; charset=utf-8'),

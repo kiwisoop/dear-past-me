@@ -3,18 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3년 다이어리</title>
+  <title>Dear Past Me · 같은 날, 세 번의 기록</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <section id="intro" class="intro" aria-label="Dear Past Me 소개" hidden>
+    <header class="intro-nav">
+      <a class="intro-brand" href="#intro-top"><svg class="bookmark-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 2v20l8-6 8 6V2H4z" fill="currentColor"/></svg><span class="script-title">Dear Past Me</span></a>
+      <nav class="intro-menu" aria-label="소개 메뉴">
+        <a href="#intro-same">같은 날</a>
+        <a href="#intro-shorts">쇼츠</a>
+        <a href="#intro-ask">묻기</a>
+      </nav>
+      <button class="intro-nav-cta" type="button" data-intro="diary">다이어리 열기</button>
+    </header>
+
+    <div id="intro-top" class="intro-hero">
+      <div class="intro-hero-inner">
+        <p class="intro-kicker reveal">2024 · 2025 · 2026</p>
+        <h1 class="intro-display reveal">Dear Past Me</h1>
+        <p class="intro-tagline reveal">같은 날, 세 번의 기록</p>
+        <p class="intro-lead reveal">오늘 일기를 쓰면, 작년과 재작년의 오늘이 옆에 나란히 펼쳐져요. <br class="intro-br">지난 하루는 짧은 영상이 되고, 궁금한 건 과거의 나에게 물어볼 수 있어요.</p>
+        <div class="intro-actions reveal">
+          <button id="intro-start" class="intro-btn intro-btn-primary" type="button" data-intro="guide">사용 방법 보기</button>
+          <button id="intro-skip" class="intro-btn intro-btn-ghost" type="button" data-intro="diary">바로 일기 쓰기</button>
+        </div>
+      </div>
+      <a class="intro-scroll" href="#intro-same" aria-label="아래로 더 보기"><span></span></a>
+    </div>
+
+    <section id="intro-same" class="intro-band">
+      <div class="intro-wrap">
+        <p class="intro-eyebrow reveal">01 · Same day</p>
+        <h2 class="intro-heading reveal">같은 날짜, 세 번의 나를<br>한 장에서 만나요</h2>
+        <p class="intro-sub reveal">달력에서 날짜 하나만 고르면 그날의 세 해 일기가 나란히 열려요. 작년 오늘의 나는 뭘 했는지, 펼쳐 보기만 하면 돼요.</p>
+        <div class="intro-cards">
+          <figure class="intro-card reveal"><img src="/assets/demo-walk.png" alt="은행나무길을 걷는 두 사람 수채화" loading="lazy"><figcaption><strong>2024</strong>휴강 날, 친구와 걸은 은행나무길</figcaption></figure>
+          <figure class="intro-card reveal"><img src="/assets/demo-tea.png" alt="창가의 유자차 수채화" loading="lazy"><figcaption><strong>2025</strong>비 오는 날, 창가에서 마신 유자차</figcaption></figure>
+          <figure class="intro-card reveal"><img src="/assets/demo-diary.png" alt="책상 위 일기장 수채화" loading="lazy"><figcaption><strong>2026</strong>발표 이틀 전, 다시 읽은 지난 일기</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="intro-shorts" class="intro-band intro-dark">
+      <div class="intro-wrap intro-split">
+        <div class="intro-media reveal">
+          <video src="/demo/shorts.mp4" poster="/demo/shorts-poster.png" controls muted loop playsinline preload="metadata" aria-label="일기로 만든 하루 쇼츠 예시"></video>
+        </div>
+        <div class="intro-copy">
+          <p class="intro-eyebrow reveal">02 · Shorts</p>
+          <h2 class="intro-heading reveal">일기 한 편이<br>작은 영화가 돼요</h2>
+          <p class="intro-sub reveal">AI가 일기에서 장면이 될 문장을 고르고, 수채화 영상에 자막·목소리·배경음악을 얹어 세로 쇼츠로 만들어요. 세 해를 이어 붙인 3년 쇼츠도 돼요.</p>
+          <ul class="intro-points reveal">
+            <li>문장은 만들기 전에 직접 고칠 수 있어요</li>
+            <li>AI 영상은 장면마다 금액을 먼저 알려 줘요</li>
+            <li>같은 장면은 다시 만들지 않아 비용이 두 번 들지 않아요</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="intro-ask" class="intro-band">
+      <div class="intro-wrap intro-split intro-split-reverse">
+        <div class="intro-copy">
+          <p class="intro-eyebrow reveal">03 · Ask</p>
+          <h2 class="intro-heading reveal">Dear past me,<br>그날 뭐 했어?</h2>
+          <p class="intro-sub reveal">과거의 나에게 물으면 AI가 대신 지어내지 않아요. 그날 세 해의 일기에서 답이 되는 문장을 찾아 내가 쓴 그대로 보여 주고, 적은 적이 없으면 솔직하게 모른다고 해요.</p>
+        </div>
+        <div class="intro-ask-card reveal" aria-label="질문 예시">
+          <p class="intro-ask-q">지은이랑 뭐 했어?</p>
+          <blockquote><span>2024년 11월 17일</span>3교시 수업이 휴강이라는 문자를 받고 지은이랑 학교 뒤 은행나무길을 걷기로 했다.</blockquote>
+          <blockquote><span>2026년 11월 17일</span>저녁에는 지은이에게 발표 연습을 들어 달라고 영상통화를 걸었다.</blockquote>
+          <p class="intro-ask-note">시연용 가상 일기의 실제 결과예요</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="intro-cta">
+      <div class="intro-wrap">
+        <h2 class="intro-cta-title reveal">내년의 내가 읽을<br>오늘을 적어 볼까요?</h2>
+        <div class="intro-actions reveal">
+          <button class="intro-btn intro-btn-primary" type="button" data-intro="guide">사용 방법 보기</button>
+          <button class="intro-btn intro-btn-ghost-dark" type="button" data-intro="diary">바로 일기 쓰기</button>
+        </div>
+        <p class="intro-note">AI 기능은 쓰기 전에 항상 확인 창이 떠요. 확인하기 전에는 일기가 밖으로 나가지 않아요.</p>
+      </div>
+    </section>
+    <footer class="intro-footer"><span class="intro-island"><span class="script-title">Dear Past Me</span><span class="intro-island-sub">같은 날, 세 번의 기록</span></span></footer>
+  </section>
+
   <div class="app-container">
     <header class="app-header">
       <div class="header-left">
         <svg class="bookmark-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M4 2v20l8-6 8 6V2H4z" fill="currentColor"/>
         </svg>
-        <h1 class="app-title">3년 다이어리</h1>
+        <h1 class="app-title script-title">Dear Past Me</h1>
       </div>
+      <button id="btn-guide" class="btn-guide" type="button" aria-haspopup="dialog">사용 설명</button>
     </header>
 
     <div class="main-wrapper">
@@ -36,6 +122,8 @@
             <span id="display-month" class="month-display">11월</span>
             <button aria-label="다음 달" id="btn-next-month" class="btn-nav-month">›</button>
           </div>
+
+          <label class="mobile-date"><span class="year-label">날짜 고르기</span><input type="date" id="mobile-date" class="year-select"></label>
 
           <label class="year-label" for="calendar-year">달력 기준 연도</label><select id="calendar-year" class="year-select"></select>
           <table class="calendar-table" aria-label="달력">
@@ -128,6 +216,39 @@
     <div class="dialog-content">
       <img id="dialog-image-preview" alt="수채화 확대 이미지">
       <button id="btn-close-image" class="btn-close-dialog">닫기</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-guide" class="dialog-info guide-dialog" aria-labelledby="guide-title">
+    <button id="guide-close" class="guide-close" type="button" aria-label="사용 설명 닫기">×</button>
+    <p class="guide-count" id="guide-count" aria-live="polite">1 / 4</p>
+    <h2 id="guide-title" class="guide-title">사용 방법</h2>
+    <ol class="guide-steps">
+      <li class="guide-step" data-step="1">
+        <h3>날짜를 골라요</h3>
+        <p>왼쪽 달력(휴대폰에서는 위쪽 ‘날짜 고르기’)에서 날짜를 누르면, 같은 날의 세 해 일기 칸이 한 화면에 나와요. ‘시작 연도’로 어떤 세 해를 볼지 바꿀 수 있어요.</p>
+        <p class="guide-tip">처음이라면 ‘시연 기록 불러오기’로 가상 일기를 먼저 둘러보세요.</p>
+      </li>
+      <li class="guide-step" data-step="2" hidden>
+        <h3>일기를 쓰고 저장해요</h3>
+        <p>연도 칸에 일기를 쓰고 ‘저장’을 눌러요. 쓰던 글은 자동으로 임시 저장돼요.</p>
+        <p>‘수채화 생성 설정’에서 동의하면, 저장할 때 일기 내용으로 수채화를 만들어 일기 배경에 깔아 줘요(한 장에 약 15크레딧).</p>
+      </li>
+      <li class="guide-step" data-step="3" hidden>
+        <h3>쇼츠로 만들어요</h3>
+        <p>일기 아래 ‘쇼츠 만들기’를 누르면 AI가 장면 문장을 구성해요. 문장을 눌러 고친 뒤 만들면 자막·목소리·배경음악이 들어간 세로 영상이 나와요.</p>
+        <p>‘AI 영상으로 움직이기’를 켜면 장면마다 움직이는 영상을 만들어요(장면마다 크레딧이 들고, 만들기 전에 금액을 알려 줘요). ‘3년 쇼츠 만들기’는 세 해를 하나의 영상으로 이어요.</p>
+      </li>
+      <li class="guide-step" data-step="4" hidden>
+        <h3>과거의 나에게 물어봐요</h3>
+        <p>‘과거의 나에게 묻기’에 “지은이랑 뭐 했어?”처럼 물어보면, AI는 답을 쓰지 않고 그날 세 해의 일기에서 답이 되는 문장을 골라 원문 그대로 보여 줘요.</p>
+        <p>근거가 되는 문장이 없으면 답을 만들지 않아요. 같은 질문은 저장해 둔 결과를 보여 줘서 크레딧이 다시 들지 않아요.</p>
+      </li>
+    </ol>
+    <div class="guide-dots" aria-hidden="true"><span class="guide-dot"></span><span class="guide-dot"></span><span class="guide-dot"></span><span class="guide-dot"></span></div>
+    <div class="guide-actions">
+      <button id="guide-prev" class="btn-delete" type="button">이전</button>
+      <button id="guide-next" class="btn-save" type="button">다음</button>
     </div>
   </dialog>
 
