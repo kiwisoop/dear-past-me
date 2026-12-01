@@ -6,6 +6,8 @@
 
 **[▶ 온라인 시연판 열기](https://kiwisoop.github.io/dear-past-me/)** · **[쇼츠 예시 페이지](https://kiwisoop.github.io/dear-past-me/site/shorts.html)** · **[시연 영상 (2분 27초)](docs/demo.mp4)** · 인공지능활용실습 기말 개인 프로젝트
 
+실제 AI까지 연결된 로컬 앱 공유판: **[nat-version-according-educators.trycloudflare.com](https://nat-version-according-educators.trycloudflare.com)** (12월 1일 시연 일기만 들어 있음. 제 컴퓨터가 켜져 있을 때만 열리는 임시 주소라 꺼져 있으면 위 온라인 시연판을 봐 주세요.)
+
 ## 한눈에 보기
 
 | 항목 | 내용 |
