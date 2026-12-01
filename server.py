@@ -30,7 +30,7 @@ CLIP_PATTERN = re.compile(r'[0-9a-f]{32}\.mp4')
 CLIP_WAIT = 150  # seconds one request keeps checking a clip job before answering "still processing"
 CLIP_POLL = 10
 STORY_VERSION = 2  # 2: one set of lines, shown and read aloud as-is
-ASK_VERSION = 1  # bump when the ask prompt changes, so old answers are not reused
+ASK_VERSION = 2  # bump when the ask prompt changes, so old answers are not reused
 MEDIA_PATTERN = re.compile(r'/media/[0-9a-f]{32}\.(png|jpg|webp)')
 FILES = {
     '/assets/MaruBuri-Regular.woff2': ('assets/MaruBuri-Regular.woff2', 'font/woff2'),
